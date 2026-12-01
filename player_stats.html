@@ -1829,6 +1829,22 @@ nav .nav-logo img { height: 40px !important; }
   .pc-duo { grid-template-columns: 1fr; }
 }
 
+/* ═══ MICRO MOTION（2026-12）═══ */
+/* 08 スケルトン：検索中は選手カードの形を先に出す */
+.skel { background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(0,255,136,0.10) 50%, rgba(255,255,255,0.04) 75%); background-size: 200% 100%; animation: skel-shimmer 1.4s linear infinite; border-radius: 6px; }
+@keyframes skel-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.skel-card { width: 100%; border: 1px solid var(--line, rgba(255,255,255,0.08)); border-radius: 16px; background: rgba(10,16,29,0.85); padding: 1.4rem; display: flex; flex-direction: column; gap: 1.1rem; text-align: left; }
+.skel-head { display: flex; align-items: center; gap: 1rem; }
+.skel-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+@media (max-width: 540px) { .skel-kpis { grid-template-columns: repeat(2, 1fr); } }
+.sr-only-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* 12 シェイク：検索語が空・見つからないとき、検索欄を揺らして赤枠にする */
+@keyframes shake-x { 0%,100% { translate: 0; } 20% { translate: -7px; } 40% { translate: 7px; } 60% { translate: -4px; } 80% { translate: 4px; } }
+.search-input.is-shake { animation: shake-x 0.4s; }
+.search-input.is-bad { border-color: var(--neon-pink); }
+/* 01 ボタンプレス：押している間だけ少し縮む */
+.search-btn:active, .share-btn:active, .nav-toggle:active { scale: 0.96; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
 }
@@ -1990,8 +2006,13 @@ nav .nav-logo img { height: 40px !important; }
       </div>
     </div>
     <div class="state-msg hidden" id="stateLoading">
-      <div class="spinner"></div>
-      <span>データを取得中...</span>
+      <!-- 08 スケルトン：選手カードの骨組み。検索結果が出ると setState() で隠れる -->
+      <div class="skel-card" aria-hidden="true">
+        <div class="skel-head"><div class="skel" style="width:56px;height:56px;border-radius:50%;flex:none"></div><div style="flex:1;display:flex;flex-direction:column;gap:0.6rem"><div class="skel" style="height:1.3rem;width:45%"></div><div class="skel" style="height:0.85rem;width:28%"></div></div></div>
+        <div class="skel-kpis"><div class="skel" style="height:3.2rem"></div><div class="skel" style="height:3.2rem"></div><div class="skel" style="height:3.2rem"></div><div class="skel" style="height:3.2rem"></div></div>
+        <div class="skel" style="height:140px"></div>
+      </div>
+      <span class="sr-only-text">データを取得中</span>
     </div>
     <div class="hidden" id="stateIdle">
       <div id="topStats"></div>
@@ -3586,9 +3607,20 @@ function jumpToRival(name) {
 }
 
 // ─── SEARCH ──────────────────────────────────────────────
+// 12 シェイク：空欄・該当なしのとき検索欄を揺らす。入力し直すと赤枠は消える
+function shakeSearch() {
+  const el = document.getElementById('searchInput');
+  if (!el) return;
+  el.classList.add('is-bad');
+  el.classList.remove('is-shake'); void el.offsetWidth; el.classList.add('is-shake');
+  const clear = () => { el.classList.remove('is-bad'); el.removeEventListener('input', clear); };
+  el.addEventListener('input', clear);
+  el.focus({ preventScroll: true });
+}
+
 async function doSearch() {
   const query = document.getElementById('searchInput').value.trim();
-  if (!query) return;
+  if (!query) { shakeSearch(); return; }
 
   setState('loading');
 
@@ -3599,6 +3631,7 @@ async function doSearch() {
     if (matched.length === 0) {
       setState('empty');
       highlightTower(null);
+      shakeSearch();
       return;
     }
 
