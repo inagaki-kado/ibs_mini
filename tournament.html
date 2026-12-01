@@ -64,6 +64,47 @@
     ::-webkit-scrollbar-track { background: #0a0e17; }
     ::-webkit-scrollbar-thumb { background: #0ea5e9; border-radius: 4px; }
     ::-webkit-scrollbar-thumb:hover { background: #22c55e; }
+
+    /* ===== 小さな動き（2026-12） ===== */
+    /* 01 ボタンプレス：押している間だけ縮める。transform を使うボタンと衝突しないよう scale プロパティで */
+    button:active:not(:disabled):not(.no-press) { scale: .96; }
+
+    /* 09 トースト通知 */
+    #mm-toast-wrap { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 10000; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; width: min(92vw, 420px); }
+    .mm-toast { background: #111827; color: #e2e8f0; border: 1px solid #0ea5e9; border-left-width: 4px; border-radius: 10px; padding: 10px 14px; font-size: 13px; line-height: 1.5; white-space: pre-line; box-shadow: 0 8px 24px rgba(0,0,0,.5); transform: translateY(-140%); opacity: 0; transition: transform .3s cubic-bezier(.2,.9,.3,1.2), opacity .3s; pointer-events: auto; width: 100%; }
+    .mm-toast.show { transform: translateY(0); opacity: 1; }
+    .mm-toast.ok { border-color: #22c55e; }
+    .mm-toast.ok::before { content: '✓ '; color: #22c55e; font-weight: 700; }
+    .mm-toast.err { border-color: #ff0055; }
+    .mm-toast.err::before { content: '! '; color: #ff0055; font-weight: 700; }
+
+    /* 12 シェイク */
+    @keyframes mm-shake { 0%,100% { translate: 0; } 20% { translate: -7px; } 40% { translate: 7px; } 60% { translate: -4px; } 80% { translate: 4px; } }
+    .mm-shake { animation: mm-shake .4s; }
+    .mm-bad { border-color: #ff0055 !important; outline: 2px solid #ff0055; outline-offset: 1px; }
+
+    /* 11 ローディング完了：ボタン内のくるくる→チェック */
+    .mm-spin { display: inline-block; width: 1em; height: 1em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: mm-rot .7s linear infinite; vertical-align: -0.15em; }
+    @keyframes mm-rot { to { transform: rotate(360deg); } }
+    .mm-check { display: inline-block; animation: mm-pop .3s cubic-bezier(.2,.9,.3,1.5); }
+    @keyframes mm-pop { from { transform: scale(0); } to { transform: scale(1); } }
+
+    /* 08 スケルトンスクリーン */
+    .mm-skel { background: linear-gradient(90deg, #1f2937 25%, #2b3647 50%, #1f2937 75%); background-size: 200% 100%; animation: mm-shimmer 1.2s linear infinite; border-radius: 6px; }
+    @keyframes mm-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+    /* 06 スワイプ確定（取り消せない操作の確認モーダル） */
+    .mm-swipe { position: relative; height: 52px; border-radius: 26px; background: #0a0e17; border: 1px solid #ff0055; overflow: hidden; user-select: none; -webkit-user-select: none; }
+    .mm-swipe-fill { position: absolute; inset: 0 auto 0 0; width: 52px; background: rgba(255,0,85,.35); border-radius: 26px; }
+    .mm-swipe-label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding-left: 44px; font-size: 13px; font-weight: 700; color: #ff0055; pointer-events: none; }
+    .mm-swipe-knob { position: absolute; top: 3px; left: 3px; width: 44px; height: 44px; border-radius: 50%; background: #ff0055; color: #0a0e17; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; touch-action: none; cursor: grab; }
+    .mm-swipe-knob:focus-visible { outline: 3px solid #e2e8f0; outline-offset: 2px; }
+    .mm-swipe.back .mm-swipe-knob, .mm-swipe.back .mm-swipe-fill { transition: left .25s ease-out, width .25s ease-out; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .mm-shake, .mm-skel, .mm-spin, .mm-check { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+      .mm-toast { transition-duration: .01ms; }
+    }
   </style>
 </head>
 <body class="font-sans select-none relative h-screen flex flex-col overflow-hidden bg-cyber-bg">
@@ -1360,7 +1401,7 @@
         if (err.type === 'peer-unavailable' && _retryTarget && _retryCount < 5) {
           _retryCount++;
           const btn = document.getElementById('btn-connect');
-          btn.innerText = 'RETRY ' + _retryCount + '/5...';
+          btnLoading(btn, 'RETRY ' + _retryCount + '/5');
           console.log('🔄 接続リトライ ' + _retryCount + '/5 (3秒後)');
           _retryTimer = setTimeout(() => {
             if (conn) conn.close();
@@ -1371,7 +1412,10 @@
           _retryCount = 0; _retryTarget = null;
           resetLinkUI();
           if (err.type !== 'peer-unavailable') showAlert('通信エラーが発生しました: ' + err.type);
-          else showAlert('接続できませんでした。\nスコアアプリが起動しているか確認し、\n再度コードを入力してください。');
+          else {
+            shakeField(document.getElementById('linkCodeInput'));
+            showAlert('接続できませんでした。\nスコアアプリが起動しているか確認し、\n再度コードを入力してください。');
+          }
         }
       });
       peer.on('disconnected', () => { if (!peer.destroyed) peer.reconnect(); });
@@ -1381,7 +1425,7 @@
       const btn = document.getElementById('btn-connect');
       c.on('open', () => {
         _retryCount = 0; _retryTarget = null;
-        btn.innerText = 'DISCONN'; btn.classList.replace('text-cyber-blue', 'text-cyber-green'); btn.classList.replace('border-cyber-blue', 'border-cyber-green');
+        btnDone(btn, '', 900, 'DISCONN'); btn.classList.replace('text-cyber-blue', 'text-cyber-green'); btn.classList.replace('border-cyber-blue', 'border-cyber-green');
         const dot = document.getElementById('link-status-dot');
         dot.classList.replace('bg-red-500', 'bg-cyber-green'); dot.classList.replace('shadow-[0_0_5px_#ef4444]', 'shadow-[0_0_5px_#22c55e]');
       });
@@ -1401,7 +1445,7 @@
 
     function initHostPeer(code) {
       const c = String(code).trim();
-      if (c.length !== 4 || isNaN(Number(c))) { showAlert('4桁の数字コードを入力してください'); return; }
+      if (!/^\d{4}$/.test(c)) { shakeField(document.getElementById('sub-code-input'), '4桁の数字コードを入力してください'); return; }
       if (hostPeer) hostPeer.destroy();
       // tournament_de_sub.html は「トーナメント・リーグ」形式選択時、共通の
       // 'gensub-' プレフィックスで接続してくる（tournamentTypeで種別を区別するため）。
@@ -1507,6 +1551,7 @@
 
     function resetLinkUI() {
       const btn = document.getElementById('btn-connect');
+      btn.removeAttribute('aria-busy'); delete btn.dataset.mmLabel;
       btn.innerText = "CONN"; btn.classList.replace('text-cyber-green', 'text-cyber-blue'); btn.classList.replace('border-cyber-green', 'border-cyber-blue');
       const dot = document.getElementById('link-status-dot');
       dot.classList.replace('bg-cyber-green', 'bg-red-500'); dot.classList.replace('shadow-[0_0_5px_#22c55e]', 'shadow-[0_0_5px_#ef4444]');
@@ -1515,8 +1560,10 @@
 
     function connectLink() {
       if (conn && conn.open) { conn.close(); resetLinkUI(); return; }
-      const code = document.getElementById('linkCodeInput').value || '0511';
-      const btn = document.getElementById('btn-connect'); btn.innerText = "WAIT...";
+      const codeInput = document.getElementById('linkCodeInput');
+      const code = codeInput.value.trim() || '0511';
+      if (!/^\d{4}$/.test(code)) { shakeField(codeInput, '4桁の数字コードを入力してください'); return; }
+      const btn = document.getElementById('btn-connect'); btnLoading(btn, 'WAIT');
       if (conn) conn.close();
       if (_retryTimer) { clearTimeout(_retryTimer); _retryTimer = null; }
       _retryCount = 0; _retryTarget = code;
@@ -2594,7 +2641,8 @@
       const ok = await showConfirm(
         `保存済みのベイ確認写真 ${usage.count}件（約${sizeText}）をすべて削除します。\n\n` +
         `この操作は取り消せません。\n` +
-        `トーナメントの進行データは削除されません。`
+        `トーナメントの進行データは削除されません。`,
+        { swipe: '右へスワイプで写真を削除' }
       );
       if (!ok) return;
 
@@ -2612,7 +2660,7 @@
         if (cp) updateBayPhotoPreview(cp.name);
       }
 
-      await showAlert(`写真 ${removed}件を削除しました。\n約${sizeText} の空き容量を確保しました。`);
+      showToast(`写真 ${removed}件を削除しました。\n約${sizeText} の空き容量を確保しました。`);
     }
 
     function updateBayPhotoDeleteButton() {
@@ -2737,7 +2785,7 @@
     function closePasteModal() { document.getElementById('pasteModal').classList.add('hidden'); document.getElementById('pasteModal').classList.remove('flex'); }
     
     function processPasteData() {
-      const text = document.getElementById('pasteArea').value; if(!text.trim()) return showAlert("テキストが入力されていません");
+      const text = document.getElementById('pasteArea').value; if(!text.trim()) return shakeField(document.getElementById('pasteArea'), "テキストが入力されていません");
       const lines = text.split(/\r\n|\n/); let count = 0;
       lines.forEach(line => {
         if(!line.trim()) return; const delimiter = line.includes('\t') ? '\t' : ','; const cols = line.split(delimiter);
@@ -2753,7 +2801,7 @@
             beyblades: [], color: null, position: null }); count++;
         }
       });
-      renderParticipants(); closePasteModal(); if(count > 0) showAlert(`${count} 名追加しました！`);
+      renderParticipants(); closePasteModal(); if(count > 0) showToast(`${count} 名追加しました`);
       void syncToSheets();
     }
 
@@ -3090,7 +3138,7 @@
         // クリップボードにコピーを試みる
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(csvContent).then(() => {
-                showAlert("📝 参加者データ（ブレード＋フルカスタム）をコピーしました！");
+                showToast("参加者データ（ブレード＋フルカスタム）をコピーしました");
             }).catch(err => {
                 // コピー失敗時はテキストエリアに表示
                 showCSVModal(csvContent);
@@ -3119,7 +3167,7 @@
 
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(text).then(() => {
-                showAlert("🔩 ブレードデータをクリップボードにコピーしました！");
+                showToast("ブレードデータをコピーしました");
             }).catch(() => {
                 showCSVModal(text);
             });
@@ -3151,7 +3199,7 @@
         copyBtn.onclick = () => {
             textarea.select();
             document.execCommand('copy');
-            showAlert('コピーしました！');
+            showToast('コピーしました');
         };
         
         const closeBtn = document.createElement('button');
@@ -3209,7 +3257,7 @@
           blockData[slot.color][slot.position] = p;
         });
 
-        showAlert(`オート抽選完了！\n${unlotteryParticipants.length}名を自動配置しました。`);
+        showToast(`オート抽選完了\n${unlotteryParticipants.length}名を自動配置しました`);
         renderParticipants();
       }
       // ▲ オート抽選機能ここまで
@@ -7185,7 +7233,7 @@
     }
 
     async function clearSave() {
-      if (!await showConfirm("セーブデータを削除して最初からやり直しますか？\n※この操作は元に戻せません")) return;
+      if (!await showConfirm("セーブデータを削除して最初からやり直しますか？\n※この操作は元に戻せません", { swipe: '右へスワイプで削除' })) return;
       localStorage.removeItem(SAVE_KEY);
       location.reload();
     }
@@ -7249,7 +7297,7 @@
         if (modal && !modal.classList.contains('hidden')) {
           showNextPartSelection();
         } else {
-          showAlert('parts.csv を読み込みました（' + n + ' 件）。ベイ登録を続けられます。');
+          showToast('parts.csv を読み込みました（' + n + ' 件）。ベイ登録を続けられます。');
         }
       };
       reader.onerror = () => showAlert('ファイルの読み込みに失敗しました。');
@@ -7939,7 +7987,7 @@
         renderBeybladeList();
         renderParticipants();
         saveState();
-        showAlert(`✅ ベイ変更完了！\n${before.name}\n　↓\n${beyblade.name}`);
+        showToast(`ベイ変更完了\n${before.name}\n　↓\n${beyblade.name}`, 'ok', 3200);
         return;
       }
 
@@ -8239,12 +8287,14 @@
       document.getElementById('deck-entry-code').textContent = deckEntryCode;
       renderDeckEntryQR();
       renderDeckEntryToggle();
-      renderDeckEntryList();
+      // まだ何も取り込んでいないときは、最初の確認が終わるまで骨組みを出す（08 スケルトン）
+      if (deckEntryLog.length) renderDeckEntryList();
+      else renderSkeletonRows(document.getElementById('deck-entry-list'));
 
       // 参加者の増減・改名を反映するため、開くたびに名簿を送り直す
       pushDeckEntryRoster().catch(e => console.warn('pushDeckEntryRoster error:', e));
 
-      refreshDeckEntry();
+      refreshDeckEntry().then(() => renderDeckEntryList());
       startDeckEntryPolling();
     }
 
@@ -8342,12 +8392,28 @@
       return out;
     }
 
-    async function refreshDeckEntry() {
+    // 同時に1本だけ走らせ、呼んだ側は同じ結果（取り込めたら true）を待てるようにする
+    let deckEntryInflight = null;
+    function refreshDeckEntry() {
+      if (!deckEntryInflight) deckEntryInflight = _refreshDeckEntryOnce().finally(() => { deckEntryInflight = null; });
+      return deckEntryInflight;
+    }
+
+    // 「🔄 今すぐ確認」：確認中はくるくる、終わったらチェック（11 ローディング完了）
+    async function manualRefreshDeckEntry(btn) {
+      if (btn.getAttribute('aria-busy')) return;
+      btnLoading(btn, '確認中');
+      const ok = await refreshDeckEntry();
+      if (ok) btnDone(btn, '確認しました');
+      else { btnRestore(btn); showToast('確認できませんでした。通信状況を確認してください', 'err'); }
+    }
+
+    async function _refreshDeckEntryOnce() {
       if (deckEntryBusy) return;
       deckEntryBusy = true;
       try {
         const res = await deckEntryGet({ a: 'pending', s: deckEntryCode });
-        if (!res.ok) return;
+        if (!res.ok) return false;
 
         const entries = res.entries || [];
         const applied = [];
@@ -8402,8 +8468,10 @@
 
         renderDeckEntryList();
         updateDeckEntryBadge();
+        return true;
       } catch (e) {
         console.warn('refreshDeckEntry error:', e);
+        return false;
       } finally {
         deckEntryBusy = false;
       }
@@ -8558,7 +8626,9 @@
         okBtn.addEventListener('click', handler);
       });
     }
-    function showConfirm(msg) {
+    // opts.swipe に文言を渡すと、OKボタンの代わりにスワイプで確定する（06 スワイプ確定）。
+    // 取り消せない操作だけに使う。うっかりタップでは実行されない
+    function showConfirm(msg, opts) {
       return new Promise((resolve) => {
         const modal = document.getElementById('custom-confirm-modal');
         document.getElementById('custom-confirm-msg').innerText = msg;
@@ -8566,12 +8636,129 @@
         modal.classList.remove('hidden');
         const okBtn = document.getElementById('custom-confirm-ok');
         const cancelBtn = document.getElementById('custom-confirm-cancel');
+        const swipe = (opts && opts.swipe) ? setupConfirmSwipe(opts.swipe, () => onOk()) : null;
+        okBtn.classList.toggle('hidden', !!swipe);
         const onOk = () => { modal.classList.add('hidden'); modal.style.transform = 'rotate(0deg)'; cleanup(); resolve(true); };
         const onCancel = () => { modal.classList.add('hidden'); modal.style.transform = 'rotate(0deg)'; cleanup(); resolve(false); };
-        const cleanup = () => { okBtn.removeEventListener('click', onOk); cancelBtn.removeEventListener('click', onCancel); };
+        const cleanup = () => {
+          okBtn.removeEventListener('click', onOk); cancelBtn.removeEventListener('click', onCancel);
+          if (swipe) swipe.dispose();
+          okBtn.classList.remove('hidden');
+        };
         okBtn.addEventListener('click', onOk);
         cancelBtn.addEventListener('click', onCancel);
       });
+    }
+
+    // ===== 小さな動き（2026-12）=====
+    function setupConfirmSwipe(label, onDone) {
+      const box = document.getElementById('custom-confirm-swipe');
+      const knob = box.querySelector('.mm-swipe-knob');
+      const fill = box.querySelector('.mm-swipe-fill');
+      document.getElementById('custom-confirm-swipe-label').textContent = label;
+      knob.setAttribute('aria-label', label);
+      box.classList.remove('hidden');
+      let x = 0, start = null, done = false;
+      const max = () => Math.max(1, box.clientWidth - knob.offsetWidth - 6);
+      const set = v => {
+        x = Math.max(0, Math.min(max(), v));
+        knob.style.left = (3 + x) + 'px';
+        fill.style.width = (x + 50) + 'px';
+        knob.setAttribute('aria-valuenow', String(Math.round(x / max() * 100)));
+      };
+      const back = () => { box.classList.add('back'); set(0); setTimeout(() => box.classList.remove('back'), 260); };
+      const finish = () => {
+        if (done) return;
+        if (x >= max() * 0.92) { done = true; set(max()); knob.textContent = '✓'; setTimeout(onDone, 150); }
+        else back();
+      };
+      const down = e => { if (done) return; start = e.clientX - x; try { knob.setPointerCapture(e.pointerId); } catch (_) {} };
+      const move = e => { if (start !== null) set(e.clientX - start); };
+      const up = () => { if (start === null) return; start = null; finish(); };
+      const key = e => {
+        if (done) return;
+        if (e.key === 'ArrowRight') { e.preventDefault(); set(x + max() / 4); if (x >= max()) finish(); }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); set(x - max() / 4); }
+      };
+      knob.addEventListener('pointerdown', down);
+      knob.addEventListener('pointermove', move);
+      knob.addEventListener('pointerup', up);
+      knob.addEventListener('pointercancel', back);
+      knob.addEventListener('keydown', key);
+      knob.textContent = '→';
+      set(0);
+      return {
+        dispose() {
+          knob.removeEventListener('pointerdown', down);
+          knob.removeEventListener('pointermove', move);
+          knob.removeEventListener('pointerup', up);
+          knob.removeEventListener('pointercancel', back);
+          knob.removeEventListener('keydown', key);
+          box.classList.add('hidden');
+          knob.style.left = ''; fill.style.width = ''; knob.textContent = '→';
+        }
+      };
+    }
+
+    // 09 トースト通知：OKを押さなくてよい完了の知らせ。type は 'ok' / 'err' / ''
+    function showToast(msg, type = 'ok', ms = 2200) {
+      let wrap = document.getElementById('mm-toast-wrap');
+      if (!wrap) {
+        wrap = document.createElement('div');
+        wrap.id = 'mm-toast-wrap';
+        wrap.setAttribute('role', 'status');
+        wrap.setAttribute('aria-live', 'polite');
+        document.body.appendChild(wrap);
+      }
+      const t = document.createElement('div');
+      t.className = 'mm-toast' + (type ? ' ' + type : '');
+      t.textContent = msg;
+      wrap.appendChild(t);
+      requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('show')));
+      setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 350); }, ms);
+    }
+
+    // 12 シェイク：入力ミスの欄を赤くして左右に揺らす。直すと赤枠は消える
+    function shakeField(el, msg) {
+      if (!el) { if (msg) showToast(msg, 'err'); return; }
+      el.classList.add('mm-bad');
+      el.classList.remove('mm-shake'); void el.offsetWidth; el.classList.add('mm-shake');
+      const clear = () => { el.classList.remove('mm-bad'); el.removeEventListener('input', clear); };
+      el.addEventListener('input', clear);
+      try { el.focus({ preventScroll: true }); } catch (_) {}
+      if (msg) showToast(msg, 'err', 2800);
+    }
+
+    // 11 ローディング完了：ボタンにくるくる→チェック。元の文字は data に退避して戻す
+    function btnLoading(btn, text) {
+      if (!btn) return;
+      if (btn.dataset.mmLabel === undefined) btn.dataset.mmLabel = btn.innerHTML;
+      btn.innerHTML = '<span class="mm-spin" aria-hidden="true"></span>' + (text ? ' ' + text : '');
+      btn.setAttribute('aria-busy', 'true');
+    }
+    function btnDone(btn, text, ms = 1000, restoreHtml) {
+      if (!btn) return;
+      btn.innerHTML = '<span class="mm-check" aria-hidden="true">✓</span>' + (text ? ' ' + text : '');
+      btn.removeAttribute('aria-busy');
+      const saved = restoreHtml !== undefined ? restoreHtml : btn.dataset.mmLabel;
+      delete btn.dataset.mmLabel;
+      // 途中で別の表示に変わっていたら（切断など）戻さない
+      setTimeout(() => { if (saved !== undefined && btn.querySelector('.mm-check')) btn.innerHTML = saved; }, ms);
+    }
+    function btnRestore(btn) {
+      if (!btn) return;
+      btn.removeAttribute('aria-busy');
+      if (btn.dataset.mmLabel !== undefined) { btn.innerHTML = btn.dataset.mmLabel; delete btn.dataset.mmLabel; }
+    }
+
+    // 08 スケルトンスクリーン：読み込み中のリストに骨組みを出す
+    function renderSkeletonRows(wrap, n = 3) {
+      if (!wrap) return;
+      wrap.innerHTML = Array.from({ length: n }, () =>
+        '<div class="flex items-center gap-3 py-2" aria-hidden="true">' +
+        '<div class="mm-skel" style="width:32px;height:32px;border-radius:50%;flex:none"></div>' +
+        '<div class="flex-1 flex flex-col gap-2"><div class="mm-skel" style="height:11px;width:65%"></div><div class="mm-skel" style="height:11px;width:35%"></div></div>' +
+        '</div>').join('') + '<p class="sr-only">読み込み中</p>';
     }
 
     // ===== async関数用ラッパー（onclickをシンプルに保つ） =====
@@ -8603,7 +8790,7 @@
             <p class="text-xs text-cyber-text opacity-60 mt-1">参加者にこのQRを読んでもらう</p>
             <button onclick="toggleDeckEntryOpen()" id="btn-deck-entry-toggle"
                     class="mt-3 w-full px-3 py-2 rounded font-bold text-xs transition-colors"></button>
-            <button onclick="refreshDeckEntry()" id="btn-deck-entry-refresh"
+            <button onclick="manualRefreshDeckEntry(this)" id="btn-deck-entry-refresh"
                     class="mt-2 w-full bg-cyber-dark border border-cyber-blue text-cyber-blue px-3 py-2 rounded font-bold text-xs transition-colors">🔄 今すぐ確認</button>
           </div>
 
@@ -8637,6 +8824,12 @@
 <div id="custom-confirm-modal" class="hidden fixed inset-0 z-[9999] flex items-center justify-center bg-black/70">
   <div class="bg-[#0d131f] border border-cyber-blue rounded-xl shadow-[0_0_30px_rgba(14,165,233,0.3)] p-6 max-w-sm w-[90%] flex flex-col gap-4">
     <p id="custom-confirm-msg" class="text-cyber-text font-sf text-sm leading-relaxed whitespace-pre-line"></p>
+    <!-- 06 スワイプ確定：取り消せない操作のときだけ表示（showConfirm の swipe オプション） -->
+    <div id="custom-confirm-swipe" class="mm-swipe hidden">
+      <div class="mm-swipe-fill"></div>
+      <div class="mm-swipe-label" id="custom-confirm-swipe-label">右へスワイプで実行</div>
+      <div class="mm-swipe-knob" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="右へスワイプで実行">→</div>
+    </div>
     <div class="flex gap-3">
       <button id="custom-confirm-cancel" class="flex-1 py-2 bg-transparent border border-gray-500 text-gray-300 font-bold font-sf rounded hover:bg-gray-700 transition">キャンセル</button>
       <button id="custom-confirm-ok" class="flex-1 py-2 bg-cyber-pink text-white font-bold font-sf rounded hover:brightness-110 transition">OK</button>

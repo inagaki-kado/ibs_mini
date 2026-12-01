@@ -1904,6 +1904,20 @@
     .archive-nav { display: none; }
     .archive-track { grid-auto-columns: 74%; margin: 0 calc(var(--gutter) * -1); padding-left: var(--gutter); padding-right: var(--gutter); scroll-padding-left: var(--gutter); }
   }
+  /* ═══ MICRO MOTION（2026-12）：読み込み中の骨組みと、押した手応え ═══ */
+  /* 08 スケルトン：形だけ先に出し、光を流して「読み込み中」と分かるようにする */
+  .skel { background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(0,255,136,0.10) 50%, rgba(255,255,255,0.04) 75%); background-size: 200% 100%; animation: skel-shimmer 1.4s linear infinite; border-radius: 4px; }
+  @keyframes skel-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+  .skel-line { height: 0.8rem; }
+  .skel-info { pointer-events: none; }
+  .skel-info .info-item-text { flex: 1; display: flex; flex-direction: column; gap: 0.55rem; padding-top: 0.15rem; }
+  .skel-event { pointer-events: none; min-height: 150px; }
+  .skel-event .event-date-block { gap: 0.6rem; }
+  .skel-event-body { padding: 1.4rem 1.5rem; display: flex; flex-direction: column; gap: 0.75rem; }
+  .skel-history { display: flex; flex-direction: column; gap: 0.7rem; text-align: left; }
+  /* 01 ボタンプレス：押している間だけ少し縮む（transform を使う hover 演出とぶつからないよう scale で） */
+  .btn-tonamel:active, .hero-stats-btn:active, .report-lb-btn:active, .history-toggle:active, .nav-toggle:active { scale: 0.97; }
+  @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
 </style>
 </head>
 <body>
@@ -2022,7 +2036,11 @@
     <h2 class="section-title reveal">お知らせ</h2>
     <div class="section-line reveal"></div>
     <div id="info-list" class="info-list reveal">
-      <div class="info-empty">情報を読み込み中...</div>
+      <!-- 08 スケルトン：読み込みが終わると loadInformation() が中身を差し替える -->
+      <div class="info-item skel-info" aria-hidden="true"><div class="info-item-dot"></div><div class="info-item-text"><div class="skel skel-line" style="width:85%"></div><div class="skel skel-line" style="width:55%"></div></div></div>
+      <div class="info-item skel-info" aria-hidden="true"><div class="info-item-dot"></div><div class="info-item-text"><div class="skel skel-line" style="width:70%"></div></div></div>
+      <div class="info-item skel-info" aria-hidden="true"><div class="info-item-dot"></div><div class="info-item-text"><div class="skel skel-line" style="width:78%"></div><div class="skel skel-line" style="width:40%"></div></div></div>
+      <p class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);">情報を読み込み中</p>
     </div>
   </div>
 </section>
@@ -2045,10 +2063,18 @@
     <h2 class="section-title">開催予定イベント</h2>
     <div class="section-line"></div>
     <div id="events-container">
-      <div class="loading-state">
-        <div class="loading-spinner"></div>
-        <p>イベント情報を読み込み中...</p>
+      <!-- 08 スケルトン：読み込みが終わると loadEvents() が中身を差し替える -->
+      <div style="display:flex;flex-direction:column;gap:1.5rem">
+      <div class="event-card skel-event" aria-hidden="true">
+        <div class="event-date-block"><div class="skel" style="width:46px;height:0.8rem"></div><div class="skel" style="width:52px;height:2rem"></div><div class="skel" style="width:36px;height:0.8rem"></div></div>
+        <div class="skel-event-body"><div class="skel skel-line" style="width:60%;height:1.2rem"></div><div class="skel skel-line" style="width:85%"></div><div class="skel skel-line" style="width:45%"></div><div class="skel" style="width:160px;height:44px;margin-top:0.4rem"></div></div>
       </div>
+      <div class="event-card skel-event" aria-hidden="true">
+        <div class="event-date-block"><div class="skel" style="width:46px;height:0.8rem"></div><div class="skel" style="width:52px;height:2rem"></div><div class="skel" style="width:36px;height:0.8rem"></div></div>
+        <div class="skel-event-body"><div class="skel skel-line" style="width:60%;height:1.2rem"></div><div class="skel skel-line" style="width:85%"></div><div class="skel skel-line" style="width:45%"></div><div class="skel" style="width:160px;height:44px;margin-top:0.4rem"></div></div>
+      </div>
+      </div>
+      <p style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);">イベント情報を読み込み中</p>
     </div>
   </div>
 </section>
@@ -2134,7 +2160,7 @@
       <span class="history-toggle-count" id="history-count">読み込み中...</span>
     </div>
     <div id="history-container">
-      <div class="history-loading" id="history-loading">読み込み中...</div>
+      <div class="history-loading" id="history-loading"><div class="skel-history" aria-label="読み込み中"><div class="skel skel-line" style="width:90%;height:1.1rem"></div><div class="skel skel-line" style="width:75%;height:1.1rem"></div><div class="skel skel-line" style="width:82%;height:1.1rem"></div></div></div>
     </div>
   </div>
 </section>
