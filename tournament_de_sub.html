@@ -257,6 +257,20 @@
     </div>
   </div>
 
+  <!-- ===== MATCH RESET 確認モーダル ===== -->
+  <div id="reset-confirm-modal" class="hidden fixed inset-0 bg-black/85 items-center justify-center z-50 p-6" role="dialog" aria-modal="true" aria-labelledby="reset-confirm-title">
+    <div class="bg-cyber-dark border border-cyber-red rounded-2xl p-6 w-full max-w-sm text-center shadow-2xl">
+      <div id="reset-confirm-title" class="text-cyber-red font-sf font-bold mb-3 text-xl">♻️ MATCH RESET</div>
+      <div id="reset-confirm-msg" class="text-base text-cyber-text opacity-80 mb-6 leading-relaxed whitespace-pre-line"></div>
+      <div class="flex gap-3">
+        <button id="reset-confirm-cancel" onclick="closeResetConfirm()" style="touch-action: manipulation; min-height:44px;"
+          class="flex-1 py-3 bg-cyber-bg border border-cyber-table-border text-cyber-text font-sf font-bold rounded-xl text-base active:scale-95 transition-transform">やめる</button>
+        <button onclick="confirmResetMatchScore()" style="touch-action: manipulation; min-height:44px;"
+          class="flex-1 py-3 bg-cyber-bg border-2 border-cyber-red text-cyber-red font-sf font-bold rounded-xl text-base active:scale-95 transition-transform">リセットする</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ===== ACKエラーモーダル ===== -->
   <div id="ack-error-modal" class="hidden fixed inset-0 bg-black/85 items-center justify-center z-50 p-6">
     <div class="bg-cyber-dark border border-cyber-red rounded-2xl p-6 w-full max-w-sm text-center shadow-2xl">
@@ -1009,7 +1023,34 @@
 
   // ♻️ MATCH RESETボタン専用ラッパー。resetMatchScore()自体はUI遷移の内部処理でも
   // 呼ばれるため、SYS_RESET送信はボタン操作時のみに限定する。
+  // 押し間違いで試合中のスコア・決まり手が消えないよう、確認を挟む。
+  // 0-0 で記録もなければ消えるものがないので、確認なしでそのまま実行する。
   function execResetMatchScore() {
+    if (scoreP1 === 0 && scoreP2 === 0 && battleLog.length === 0) {
+      doResetMatchScore();
+      return;
+    }
+    const left  = isSwapped ? scoreP2 : scoreP1;
+    const right = isSwapped ? scoreP1 : scoreP2;
+    document.getElementById('reset-confirm-msg').textContent =
+      `いまのスコア ${left} - ${right} と\n決まり手の記録（${battleLog.length}件）を消して、\n0-0 に戻します。score.html も0-0になります。`;
+    const modal = document.getElementById('reset-confirm-modal');
+    modal.classList.remove('hidden'); modal.classList.add('flex');
+    document.getElementById('reset-confirm-cancel').focus();
+  }
+
+  function closeResetConfirm() {
+    const modal = document.getElementById('reset-confirm-modal');
+    modal.classList.add('hidden'); modal.classList.remove('flex');
+  }
+
+  function confirmResetMatchScore() {
+    closeResetConfirm();
+    doResetMatchScore();
+    showToast('スコアを0-0に戻しました');
+  }
+
+  function doResetMatchScore() {
     resetMatchScore();
     sendToScoreLinks({ type: 'REMOTE_CMD', cmd: 'SYS_RESET' });
   }
