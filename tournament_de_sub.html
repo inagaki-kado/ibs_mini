@@ -30,6 +30,34 @@
     body { font-family: 'Noto Sans JP', sans-serif; -webkit-tap-highlight-color: transparent; }
     .font-sf { font-family: 'Orbitron', sans-serif; }
     button { touch-action: manipulation; }
+
+    /* ===== 小さな動き（2026-12）。tournament.html / tournament_de.html と同じ見た目 ===== */
+    /* 01 ボタンプレス：押している間だけ縮める。もともと active:scale-95 を持つボタンは除く */
+    button:active:not(:disabled):not(.no-press):not([class*="active:scale"]) { scale: .96; }
+    /* 09 トースト通知 */
+    #mm-toast-wrap { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 10000; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; width: min(92vw, 420px); }
+    .mm-toast { background: #111827; color: #e2e8f0; border: 1px solid #0ea5e9; border-left-width: 4px; border-radius: 10px; padding: 10px 14px; font-size: 14px; line-height: 1.5; white-space: pre-line; box-shadow: 0 8px 24px rgba(0,0,0,.5); transform: translateY(-140%); opacity: 0; transition: transform .3s cubic-bezier(.2,.9,.3,1.2), opacity .3s; pointer-events: auto; width: 100%; }
+    .mm-toast.show { transform: translateY(0); opacity: 1; }
+    .mm-toast.ok { border-color: #22c55e; }
+    .mm-toast.ok::before { content: '✓ '; color: #22c55e; font-weight: 700; }
+    .mm-toast.err { border-color: #ff0055; }
+    .mm-toast.err::before { content: '! '; color: #ff0055; font-weight: 700; }
+    /* 12 シェイク */
+    @keyframes mm-shake { 0%,100% { translate: 0; } 20% { translate: -7px; } 40% { translate: 7px; } 60% { translate: -4px; } 80% { translate: 4px; } }
+    .mm-shake { animation: mm-shake .4s; }
+    .mm-bad { border-color: #ff0055 !important; outline: 2px solid #ff0055; outline-offset: 1px; }
+    /* 11 ローディング完了 */
+    .mm-spin { display: inline-block; width: 1em; height: 1em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: mm-rot .7s linear infinite; vertical-align: -0.15em; }
+    @keyframes mm-rot { to { transform: rotate(360deg); } }
+    .mm-check { display: inline-block; animation: mm-pop .3s cubic-bezier(.2,.9,.3,1.5); }
+    @keyframes mm-pop { from { transform: scale(0); } to { transform: scale(1); } }
+    /* 08 スケルトンスクリーン */
+    .mm-skel { background: linear-gradient(90deg, #1f2937 25%, #2b3647 50%, #1f2937 75%); background-size: 200% 100%; animation: mm-shimmer 1.2s linear infinite; border-radius: 6px; }
+    @keyframes mm-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .mm-shake, .mm-skel, .mm-spin, .mm-check { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+      .mm-toast { transition-duration: .01ms; }
+    }
   </style>
 </head>
 <body class="bg-cyber-bg text-cyber-text min-h-screen flex flex-col">
@@ -48,7 +76,7 @@
       <!-- score_sub.html 直接接続（P7-b・ヘッダー常設。⚙経由のscore.htmlとは別） -->
       <input id="sub-link-code" type="number" min="1000" max="9999" value="0822" inputmode="numeric"
         class="w-12 text-center text-xs font-sf bg-cyber-bg border border-cyber-table-border rounded px-1 py-1 text-cyber-text focus:outline-none focus:border-cyber-blue transition-colors">
-      <button onclick="connectScoreLink('sub')" style="touch-action: manipulation; min-height:28px;"
+      <button id="btn-sub-link" onclick="connectScoreLink('sub')" style="touch-action: manipulation; min-height:28px;"
         class="px-2 py-1 bg-cyber-blue text-cyber-bg font-sf font-bold rounded text-[10px] active:scale-95 transition-transform">接続</button>
       <div id="sub-link-dot" class="w-2 h-2 rounded-full bg-red-500 shrink-0"></div>
       <div id="conn-dot" class="w-3 h-3 rounded-full bg-red-500 shadow-[0_0_5px_#ef4444] transition-all ml-1"></div>
@@ -101,14 +129,18 @@
     <!-- タブコンテンツ: LOSERS -->
     <div id="tab-content-losers" class="flex-1 overflow-y-auto p-3">
       <div id="losers-bracket-root">
-        <p class="text-center text-cyber-text opacity-30 text-base mt-10 font-sf">データを受信中...</p>
+        <!-- 08 スケルトン：親機から対戦表が届くと render〜Bracket() が差し替える -->
+        <div class="bg-cyber-dark border border-cyber-table-border rounded-xl p-3 mb-2 flex flex-col gap-2" aria-hidden="true"><div class="mm-skel" style="height:10px;width:30%"></div><div class="flex items-center gap-3"><div class="mm-skel" style="height:16px;flex:1"></div><div class="mm-skel" style="height:16px;width:24px"></div></div><div class="flex items-center gap-3"><div class="mm-skel" style="height:16px;flex:1"></div><div class="mm-skel" style="height:16px;width:24px"></div></div></div><div class="bg-cyber-dark border border-cyber-table-border rounded-xl p-3 mb-2 flex flex-col gap-2" aria-hidden="true"><div class="mm-skel" style="height:10px;width:30%"></div><div class="flex items-center gap-3"><div class="mm-skel" style="height:16px;flex:1"></div><div class="mm-skel" style="height:16px;width:24px"></div></div><div class="flex items-center gap-3"><div class="mm-skel" style="height:16px;flex:1"></div><div class="mm-skel" style="height:16px;width:24px"></div></div></div><div class="bg-cyber-dark border border-cyber-table-border rounded-xl p-3 mb-2 flex flex-col gap-2" aria-hidden="true"><div class="mm-skel" style="height:10px;width:30%"></div><div class="flex items-center gap-3"><div class="mm-skel" style="height:16px;flex:1"></div><div class="mm-skel" style="height:16px;width:24px"></div></div><div class="flex items-center gap-3"><div class="mm-skel" style="height:16px;flex:1"></div><div class="mm-skel" style="height:16px;width:24px"></div></div></div>
+        <p class="sr-only">データを受信中</p>
       </div>
     </div>
 
     <!-- タブコンテンツ: WINNERS -->
     <div id="tab-content-winners" class="hidden flex-1 overflow-y-auto p-3">
       <div id="winners-bracket-root">
-        <p class="text-center text-cyber-text opacity-30 text-base mt-10 font-sf">データを受信中...</p>
+        <!-- 08 スケルトン：親機から対戦表が届くと render〜Bracket() が差し替える -->
+        <div class="bg-cyber-dark border border-cyber-table-border rounded-xl p-3 mb-2 flex flex-col gap-2" aria-hidden="true"><div class="mm-skel" style="height:10px;width:30%"></div><div class="flex items-center gap-3"><div class="mm-skel" style="height:16px;flex:1"></div><div class="mm-skel" style="height:16px;width:24px"></div></div><div class="flex items-center gap-3"><div class="mm-skel" style="height:16px;flex:1"></div><div class="mm-skel" style="height:16px;width:24px"></div></div></div><div class="bg-cyber-dark border border-cyber-table-border rounded-xl p-3 mb-2 flex flex-col gap-2" aria-hidden="true"><div class="mm-skel" style="height:10px;width:30%"></div><div class="flex items-center gap-3"><div class="mm-skel" style="height:16px;flex:1"></div><div class="mm-skel" style="height:16px;width:24px"></div></div><div class="flex items-center gap-3"><div class="mm-skel" style="height:16px;flex:1"></div><div class="mm-skel" style="height:16px;width:24px"></div></div></div><div class="bg-cyber-dark border border-cyber-table-border rounded-xl p-3 mb-2 flex flex-col gap-2" aria-hidden="true"><div class="mm-skel" style="height:10px;width:30%"></div><div class="flex items-center gap-3"><div class="mm-skel" style="height:16px;flex:1"></div><div class="mm-skel" style="height:16px;width:24px"></div></div><div class="flex items-center gap-3"><div class="mm-skel" style="height:16px;flex:1"></div><div class="mm-skel" style="height:16px;width:24px"></div></div></div>
+        <p class="sr-only">データを受信中</p>
       </div>
     </div>
 
@@ -218,7 +250,7 @@
       <div class="flex gap-2 mb-5">
         <input id="score-link-code" type="number" min="1000" max="9999" placeholder="0511" inputmode="numeric"
           class="flex-1 text-center text-xl font-sf bg-cyber-bg border border-cyber-table-border rounded-lg px-2 py-2 text-cyber-text focus:outline-none focus:border-cyber-blue transition-colors">
-        <button onclick="connectScoreLink('score')" style="touch-action: manipulation;"
+        <button id="btn-score-link" onclick="connectScoreLink('score')" style="touch-action: manipulation;"
           class="px-4 py-2 bg-cyber-blue text-cyber-bg font-sf font-bold rounded-lg text-sm active:scale-95 transition-transform">接続</button>
       </div>
       <button onclick="closeScoreSettingsModal()" class="w-full py-2 text-sm font-sf text-cyber-text opacity-30 hover:opacity-60 transition-opacity">閉じる</button>
@@ -369,11 +401,12 @@
   // ================================================
   function connectToHost() {
     const code = String(document.getElementById('peer-code-input').value).trim();
-    if (code.length !== 4 || isNaN(Number(code))) {
+    if (!/^\d{4}$/.test(code)) {
+      shakeField(document.getElementById('peer-code-input'));
       showConnError('4桁の数字を入力してください'); return;
     }
     const btn = document.getElementById('btn-connect');
-    btn.textContent = '接続中...'; btn.disabled = true;
+    btnLoading(btn, '接続中'); btn.disabled = true;
     if (peer) peer.destroy();
     peer = new Peer();
     peer.on('open', () => {
@@ -382,7 +415,7 @@
         // ===== 既存DEフロー（無変更） =====
         conn = peer.connect('de-sub-' + code, { reliable: true });
         conn.on('open', () => {
-          btn.textContent = 'CONNECT'; btn.disabled = false;
+          btnRestore(btn); btn.textContent = 'CONNECT'; btn.disabled = false;
           onConnected();
           conn.send({ type: 'DE_REQUEST_STATE' });
         });
@@ -390,7 +423,7 @@
         // ===== 新規: 汎用親機（tournament.html/souatari.html）フロー =====
         conn = peer.connect('gensub-' + code, { reliable: true });
         conn.on('open', () => {
-          btn.textContent = 'CONNECT'; btn.disabled = false;
+          btnRestore(btn); btn.textContent = 'CONNECT'; btn.disabled = false;
           onConnected();
           conn.send({ type: 'GEN_REQUEST_STATE' });
         });
@@ -400,7 +433,8 @@
       conn.on('error', () => onDisconnected());
     });
     peer.on('error', () => {
-      btn.textContent = 'CONNECT'; btn.disabled = false;
+      btnRestore(btn); btn.textContent = 'CONNECT'; btn.disabled = false;
+      shakeField(document.getElementById('peer-code-input'));
       showConnError('接続できませんでした。コードを確認してください');
     });
   }
@@ -421,9 +455,63 @@
     document.getElementById('conn-dot').className  = 'w-3 h-3 rounded-full bg-red-500 shadow-[0_0_5px_#ef4444] transition-all';
     document.getElementById('conn-label').textContent = 'OFFLINE';
     document.getElementById('conn-label').className  = 'text-sm font-sf text-red-400 transition-colors';
+    btnRestore(document.getElementById('btn-connect'));
     document.getElementById('btn-connect').textContent = 'CONNECT';
     document.getElementById('btn-connect').disabled    = false;
   }
+
+  // ===== 小さな動き（2026-12）：tournament.html と同じ関数 =====
+  // 09 トースト通知：OKを押さなくてよい完了の知らせ。type は 'ok' / 'err' / ''
+  function showToast(msg, type = 'ok', ms = 2200) {
+    let wrap = document.getElementById('mm-toast-wrap');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'mm-toast-wrap';
+      wrap.setAttribute('role', 'status');
+      wrap.setAttribute('aria-live', 'polite');
+      document.body.appendChild(wrap);
+    }
+    const t = document.createElement('div');
+    t.className = 'mm-toast' + (type ? ' ' + type : '');
+    t.textContent = msg;
+    wrap.appendChild(t);
+    requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('show')));
+    setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 350); }, ms);
+  }
+
+  // 12 シェイク：入力ミスの欄を赤くして左右に揺らす。直すと赤枠は消える
+  function shakeField(el, msg) {
+    if (!el) { if (msg) showToast(msg, 'err'); return; }
+    el.classList.add('mm-bad');
+    el.classList.remove('mm-shake'); void el.offsetWidth; el.classList.add('mm-shake');
+    const clear = () => { el.classList.remove('mm-bad'); el.removeEventListener('input', clear); };
+    el.addEventListener('input', clear);
+    try { el.focus({ preventScroll: true }); } catch (_) {}
+    if (msg) showToast(msg, 'err', 2800);
+  }
+
+  // 11 ローディング完了：ボタンにくるくる→チェック。元の文字は data に退避して戻す
+  function btnLoading(btn, text) {
+    if (!btn) return;
+    if (btn.dataset.mmLabel === undefined) btn.dataset.mmLabel = btn.innerHTML;
+    btn.innerHTML = '<span class="mm-spin" aria-hidden="true"></span>' + (text ? ' ' + text : '');
+    btn.setAttribute('aria-busy', 'true');
+  }
+  function btnDone(btn, text, ms = 1000, restoreHtml) {
+    if (!btn) return;
+    btn.innerHTML = '<span class="mm-check" aria-hidden="true">✓</span>' + (text ? ' ' + text : '');
+    btn.removeAttribute('aria-busy');
+    const saved = restoreHtml !== undefined ? restoreHtml : btn.dataset.mmLabel;
+    delete btn.dataset.mmLabel;
+    // 途中で別の表示に変わっていたら（切断など）戻さない
+    setTimeout(() => { if (saved !== undefined && btn.querySelector('.mm-check')) btn.innerHTML = saved; }, ms);
+  }
+  function btnRestore(btn) {
+    if (!btn) return;
+    btn.removeAttribute('aria-busy');
+    if (btn.dataset.mmLabel !== undefined) { btn.innerHTML = btn.dataset.mmLabel; delete btn.dataset.mmLabel; }
+  }
+
 
   function showConnError(msg) {
     const el = document.getElementById('connect-error');
@@ -439,6 +527,7 @@
     if (msg.type === 'DE_STATE_SYNC') {
       applyState(msg.state);
     } else if (msg.type === 'DE_RESULT_ACK') {
+      if (msg.ok) showToast('親機に記録しました');
       if (!msg.ok) {
         const reason = msg.reason === 'already_set'
           ? 'この試合は親機側で既に確定済みです。\nサブ機からの上書きはできません。'
@@ -456,6 +545,7 @@
     } else if (msg.type === 'GEN_STATE_SYNC') {
       applyGenState(msg.state);
     } else if (msg.type === 'GEN_RESULT_ACK') {
+      if (msg.ok) showToast('親機に記録しました');
       if (!msg.ok) {
         const reason = msg.reason === 'already_set'
           ? 'この試合は親機側で既に確定済みです。\nサブ機からの上書きはできません。'
@@ -1266,7 +1356,8 @@
   function connectScoreLink(kind) {
     const inputId = kind === 'score' ? 'score-link-code' : 'sub-link-code';
     const code = String(document.getElementById(inputId).value).trim();
-    if (code.length !== 4 || isNaN(Number(code))) { showAckError('4桁の数字を入力してください'); return; }
+    const linkBtn = document.getElementById(kind === 'score' ? 'btn-score-link' : 'btn-sub-link');
+    if (!/^\d{4}$/.test(code)) { shakeField(document.getElementById(inputId), '4桁の数字を入力してください'); return; }
     if (!peer || peer.destroyed) { showAckError('接続の準備ができていません。少し待ってから再度お試しください'); return; }
     const prefix = kind === 'score' ? 'itabashi-link-' : 'itabashi-sub-';
     // 接続中（openイベント未着火）の古い接続にも.close()を呼ぶ。open判定は使わない
@@ -1274,18 +1365,30 @@
     if (scoreLinkConns[kind]) { try { scoreLinkConns[kind].close(); } catch (e) { /* 無視 */ } }
     const c = peer.connect(prefix + code, { reliable: true });
     scoreLinkConns[kind] = c;
+    btnLoading(linkBtn); // 11 ローディング完了：つながるまでくるくる
+    // 相手が見つからないとき PeerJS は接続側に error を出さないことがあるので、10秒で打ち切る
+    setTimeout(() => {
+      if (scoreLinkConns[kind] !== c || c.open) return;
+      btnRestore(linkBtn);
+      shakeField(document.getElementById(inputId), '接続できませんでした。コードを確認してください');
+    }, 10000);
     // 以降のイベントは「自分がまだ現役(scoreLinkConns[kind]と同一)か」を必ず確認する。
     // 確認しないと、古い接続の遅れて届いたclose/errorが、既に繋ぎ直した新しい接続の
     // ステータスを誤って「切断」に書き換えてしまう（二重タップ時の典型的なバグ）。
     c.on('open', () => {
       if (scoreLinkConns[kind] !== c) return;
       updateScoreLinkStatus(kind, true);
+      btnDone(linkBtn);
       const codes = loadScoreLinkCodes();
       codes[kind] = code;
       saveScoreLinkCodes(codes);
     });
-    c.on('close', () => { if (scoreLinkConns[kind] === c) updateScoreLinkStatus(kind, false); });
-    c.on('error', () => { if (scoreLinkConns[kind] === c) updateScoreLinkStatus(kind, false); });
+    c.on('close', () => { if (scoreLinkConns[kind] === c) { updateScoreLinkStatus(kind, false); btnRestore(linkBtn); } });
+    c.on('error', () => {
+      if (scoreLinkConns[kind] !== c) return;
+      updateScoreLinkStatus(kind, false); btnRestore(linkBtn);
+      shakeField(document.getElementById(inputId), '接続できませんでした。コードを確認してください');
+    });
   }
 
   function autoReconnectScoreLinks() {
