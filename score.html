@@ -724,6 +724,26 @@
             line-height: 1.15;
         }
         .beyblade-box.all-mode .bey-text + .bey-text { border-top: 1px solid rgba(255,255,255,0.18); padding-top: 2px; }
+        /* ビットのタイプアイコン（ベイ名の内側＝画面中央寄りに置く）。形と文字でもタイプが分かるようにする */
+        .beyblade-box { gap: 6px; }
+        .beyblade-box.p2 .bey-type { order: -1; }
+        .bey-type {
+            flex: 0 0 auto;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            font-style: normal; line-height: 1; text-shadow: none;
+        }
+        .bey-type svg { display: block; width: var(--bt-size, 30px); height: var(--bt-size, 30px); }
+        .bey-type .bt-label {
+            margin-top: 1px; font-family: 'Noto Sans JP', sans-serif; font-weight: 900;
+            font-size: 9px; letter-spacing: 0; white-space: nowrap;
+        }
+        .beyblade-box.bt-compact .bey-type .bt-label { display: none; }
+        .beyblade-box.all-mode .bey-line .bey-text { min-width: 0; }
+        .beyblade-box.all-mode .bey-line { display: flex; align-items: center; justify-content: center; gap: 6px; }
+        .beyblade-box.all-mode .bey-line + .bey-line { border-top: 1px solid rgba(255,255,255,0.18); padding-top: 2px; }
+        .beyblade-box.p2.all-mode .bey-line .bey-type { order: -1; }
+        .beyblade-box.all-mode .bey-type { --bt-size: clamp(16px, 2.2vw, 24px); }
+        .beyblade-box.all-mode .bey-type .bt-label { display: none; }
         .beyblade-box.p1 {
             left: max(11px, calc(var(--safe-left) + 11px));
             border-color: #0ea5e9;
@@ -2911,7 +2931,9 @@
             const t = box && box.querySelector('.bey-text');
             if (!t) return;
             const cs = getComputedStyle(box);
-            const availW = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+            const icon = box.querySelector(':scope > .bey-type');
+            const iconW = icon ? icon.getBoundingClientRect().width + (parseFloat(cs.columnGap) || 0) : 0;
+            const availW = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - iconW;
             const availH = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
             if (availW <= 0 || availH <= 0) return;
 
@@ -2934,6 +2956,67 @@
             }
         }
 
+        // ==========================================
+        // ビットのタイプアイコン
+        // ==========================================
+        // ビット略称 → タイプ。分類は一覧サイト2つ（okuyama3093.com / yukiblog32.com、2026-12確認）で一致したもの。
+        // MO（メタルオーブ・発売前）は分類未確認のため載せていない（アイコンなしで表示される）
+        const BIT_TYPE_MAP = {
+            A:'attack', C:'attack', F:'attack', FF:'attack', GF:'attack', GR:'attack', I:'attack', J:'attack',
+            L:'attack', LC:'attack', LF:'attack', LR:'attack', Q:'attack', R:'attack', RA:'attack', UF:'attack', V:'attack', Tr:'attack',
+            BS:'defense', D:'defense', DS:'defense', GN:'defense', HN:'defense', MN:'defense', N:'defense', S:'defense',
+            UN:'defense', W:'defense', WW:'defense',
+            B:'stamina', DB:'stamina', FB:'stamina', G:'stamina', GB:'stamina', LO:'stamina', Nr:'stamina', O:'stamina', WB:'stamina', Y:'stamina',
+            E:'balance', GP:'balance', GU:'balance', H:'balance', HT:'balance', K:'balance', LP:'balance', M:'balance', MT:'balance',
+            P:'balance', T:'balance', TK:'balance', TP:'balance', U:'balance', Z:'balance', Op:'balance'
+        };
+        // アイコンは独自デザイン（公式アイコンの複製ではない）。色はサイバーダークのテーマ色
+        const BIT_TYPE_INFO = {
+            attack:  { label: 'アタック',     color: '#0ea5e9',
+                       glyph: '<path d="M13.5 3 6 13.5h5L9.5 21 18 10h-5.2z" fill="currentColor"/>' },
+            defense: { label: 'ディフェンス', color: '#22c55e',
+                       glyph: '<path d="M12 3.2 5 6v5.3c0 4.4 3 7.9 7 9.5 4-1.6 7-5.1 7-9.5V6z" fill="currentColor"/>' },
+            stamina: { label: 'スタミナ',     color: '#ffaa00',
+                       glyph: '<path d="M12 12.2a1.6 1.6 0 1 1 1.6-1.6c0 2.6-2.1 4.6-4.6 4.6S4.4 13 4.4 10.4A6.4 6.4 0 0 1 10.8 4c4.4 0 7.8 3.5 7.8 7.8 0 5-4 8.6-8.8 8.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>' },
+            balance: { label: 'バランス',     color: '#ff0055',
+                       glyph: '<circle cx="12" cy="7" r="3" fill="currentColor"/><circle cx="7" cy="16" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/>' }
+        };
+
+        /** ベイ名の末尾からビット略称を取り出してタイプを返す（不明なら null） */
+        function getBitTypeFromBeyName(name) {
+            const s = String(name || '').trim();
+            let m = s.match(/\d+-\d+\s*([A-Za-z]+)$/);         // 例: ウィザードロッド1-60H / ウィザードアローV2 1-60F
+            if (!m) m = s.match(/(Tr|Op)$/);                       // ラチェット一体型ビット
+            if (!m) return null;
+            return BIT_TYPE_MAP[m[1]] || null;
+        }
+
+        function createBitTypeIcon(type) {
+            const info = BIT_TYPE_INFO[type];
+            if (!info) return null;
+            const wrap = document.createElement('span');
+            wrap.className = 'bey-type';
+            wrap.title = info.label;
+            wrap.innerHTML =
+                `<svg viewBox="0 0 32 32" aria-hidden="true">` +
+                `<circle cx="16" cy="16" r="14.5" fill="#0a0e17" stroke="${info.color}" stroke-width="2.5"/>` +
+                `<g transform="translate(4 4)" style="color:${info.color}">${info.glyph}</g></svg>` +
+                `<span class="bt-label" style="color:${info.color}">${info.label}</span>`;
+            return wrap;
+        }
+
+        /** 枠の高さに合わせてアイコンの大きさとラベルの有無を決める（表示後に呼ぶ） */
+        function sizeBitTypeIcon(box) {
+            const icon = box && box.querySelector(':scope > .bey-type');
+            if (!icon) return;
+            const cs = getComputedStyle(box);
+            const availH = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+            const compact = availH < 44;   // 低い枠では文字ラベルを省き、丸アイコンだけにする
+            box.classList.toggle('bt-compact', compact);
+            const size = Math.max(18, Math.min(40, Math.floor(compact ? availH : availH - 11)));
+            icon.style.setProperty('--bt-size', size + 'px');
+        }
+
         function updateBeybladeBar(playerNum, beybladeName) {
             const boxEl = document.getElementById(`beyblade-box-p${playerNum}`);
 
@@ -2945,10 +3028,15 @@
                     boxEl.classList.add('all-mode');
                     boxEl.style.height = '';
                     list.forEach(name => {
+                        const line = document.createElement('div');
+                        line.className = 'bey-line';
                         const span = document.createElement('span');
                         span.className = 'bey-text';
                         span.textContent = name;
-                        boxEl.appendChild(span);
+                        line.appendChild(span);
+                        const icon = createBitTypeIcon(getBitTypeFromBeyName(name));
+                        if (icon) line.appendChild(icon);
+                        boxEl.appendChild(line);
                     });
                     boxEl.style.display = (list.length && !isReplayMode) ? 'flex' : 'none';
                 }
@@ -2965,8 +3053,11 @@
                     span.className = 'bey-text';
                     span.textContent = beybladeName;
                     boxEl.appendChild(span);
+                    const icon = createBitTypeIcon(getBitTypeFromBeyName(beybladeName));
+                    if (icon) boxEl.appendChild(icon);
                     boxEl.style.display = 'flex';
                     layoutBeyBoxes();     // 高さをXF欄の直下に合わせる
+                    sizeBitTypeIcon(boxEl);
                     fitBeyName(boxEl);    // 表示後に文字サイズを合わせる
                 } else {
                     boxEl.textContent = '';
@@ -2982,7 +3073,7 @@
         function refitBeyBoxes() {
             layoutBeyBoxes();
             document.querySelectorAll('.beyblade-box').forEach(b => {
-                if (b.style.display === 'flex' && !b.classList.contains('all-mode')) fitBeyName(b);
+                if (b.style.display === 'flex' && !b.classList.contains('all-mode')) { sizeBitTypeIcon(b); fitBeyName(b); }
             });
         }
         window.addEventListener('resize', refitBeyBoxes);
