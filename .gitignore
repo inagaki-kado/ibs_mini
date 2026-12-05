@@ -3,3 +3,13 @@ __pycache__/
 *.pyc
 movie.mov
 バックアップ/
+
+# 個人情報（ブレーダー紹介文）
+_bio_*
+blader_bios_*
+
+# 作業の控え
+*.backup
+*.bak
+*.bak-*
+.qa_backup_*/
