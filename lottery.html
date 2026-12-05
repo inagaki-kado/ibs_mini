@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>EVO JAPAN 2026 当日枠抽選管理 - LOTTERY</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            'sans': ['Noto Sans JP', 'sans-serif'],
+            'orbitron': ['Orbitron', 'sans-serif'],
+          },
+          colors: {
+            'cyber-bg': '#0a0e17',
+            'cyber-dark': '#111827',
+            'cyber-blue': '#0ea5e9',
+            'cyber-green': '#22c55e',
+            'cyber-pink': '#ec4899',
+            'cyber-orange': '#ffaa00',
+            'cyber-red': '#ff0055',
+            'cyber-red-orange': '#ff4500',
+            'cyber-text': '#e2e8f0',
+            'cyber-table-border': '#1f2937'
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body { background-color: #0a0e17; color: #e2e8f0; }
+    .font-sf { font-family: 'Orbitron', sans-serif; font-weight: 700; letter-spacing: 1px; }
+    button { touch-action: manipulation; cursor: pointer; }
+    .neon-orange { box-shadow: 0 0 12px rgba(255, 170, 0, 0.55); }
+    .neon-green { box-shadow: 0 0 10px rgba(34, 197, 94, 0.75); }
+    .text-neon-orange { text-shadow: 0 0 10px rgba(255, 170, 0, 0.75); }
+    .hidden { display: none !important; }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0a0e17; }
+    ::-webkit-scrollbar-thumb { background: #ffaa00; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #ea580c; }
+  </style>
+</head>
+
+<body class="font-sans select-none relative min-h-screen flex flex-col overflow-hidden bg-cyber-bg">
+  <div id="app-wrapper" class="w-full h-full flex flex-col origin-center">
+    <header class="bg-cyber-dark text-cyber-text p-4 text-center shadow-lg relative border-b border-cyber-orange flex flex-col justify-center min-h-[80px] shrink-0">
+      <p class="text-[10px] font-sf font-bold text-cyber-orange tracking-[0.25em] mb-0.5">LOTTERY · 当日枠抽選管理</p>
+      <h1 class="text-xl md:text-2xl font-sf text-cyber-orange text-neon-orange">LOTTERY</h1>
+      <p class="text-[10px] md:text-xs text-cyber-text opacity-70 font-sf tracking-widest">EVO JAPAN 2026 · BEYBLADE X</p>
+    </header>
+
+    <div class="p-4 flex-1 overflow-y-auto w-full">
+      <div class="max-w-5xl mx-auto flex flex-col gap-4">
+        <div id="resume-banner" class="hidden p-4 bg-cyber-dark border border-cyber-green rounded-lg text-center neon-green max-w-2xl mx-auto">
+          <p class="text-cyber-green font-sf font-bold mb-2">💾 保存データを復元しました</p>
+          <p class="text-cyber-text text-xs font-sf opacity-70">（localStorage: <span class="text-cyber-orange">lottery_state</span>）</p>
+        </div>
+
+        <section class="bg-cyber-dark rounded-lg shadow-xl overflow-hidden border border-cyber-table-border">
+          <div class="p-4 border-b border-cyber-table-border flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <h2 class="text-base md:text-lg font-sf text-cyber-orange tracking-widest">SETUP</h2>
+              <span id="mode-badge" class="text-[10px] font-sf px-2 py-1 rounded-full border border-cyber-table-border text-cyber-text opacity-80">MODE: --</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="execResetLottery()" class="bg-cyber-dark border border-cyber-orange text-cyber-orange hover:bg-cyber-orange/20 px-3 py-2 rounded font-bold shadow text-xs transition-colors">↩ 抽選をやり直す</button>
+              <button type="button" onclick="execFullReset()" class="bg-cyber-dark border border-cyber-pink text-cyber-pink hover:bg-cyber-pink hover:text-white px-3 py-2 rounded font-bold shadow text-xs transition-colors">🗑 全リセット</button>
+            </div>
+          </div>
+
+          <div class="p-4 grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div class="bg-cyber-bg border border-cyber-table-border rounded-lg p-4">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[10px] font-sf text-cyber-orange tracking-widest">D</span>
+                <span class="text-[10px] text-cyber-text opacity-60 font-sf">当日枠</span>
+              </div>
+              <input id="inputD" type="number" min="1" inputmode="numeric" class="w-full bg-cyber-bg border border-cyber-orange text-cyber-text px-3 py-2 rounded font-bold outline-none focus:border-cyber-green transition-colors font-sf" placeholder="例: 32" />
+              <p class="text-[10px] text-cyber-text opacity-60 mt-2">※変更は自動保存されます</p>
+            </div>
+
+            <div class="bg-cyber-bg border border-cyber-table-border rounded-lg p-4">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[10px] font-sf text-cyber-orange tracking-widest">N</span>
+                <span class="text-[10px] text-cyber-text opacity-60 font-sf">当日希望者数（登録済）</span>
+              </div>
+              <input id="inputN" type="number" readonly class="w-full bg-cyber-bg border border-cyber-table-border text-cyber-text px-3 py-2 rounded font-bold outline-none font-sf opacity-80" />
+              <p class="text-[10px] text-cyber-text opacity-60 mt-2">※参加者リストの人数から自動取得</p>
+            </div>
+
+            <div class="bg-cyber-bg border border-cyber-table-border rounded-lg p-4">
+              <div class="text-[10px] font-sf text-cyber-orange tracking-widest mb-3">CALC</div>
+              <div class="grid grid-cols-2 gap-2 text-xs font-sf">
+                <div class="bg-cyber-dark/40 border border-cyber-table-border rounded p-2">
+                  <div class="text-[10px] opacity-70">抽選枠</div>
+                  <div id="calc-lotterySlots" class="text-cyber-orange text-lg">--</div>
+                </div>
+                <div class="bg-cyber-dark/40 border border-cyber-table-border rounded p-2">
+                  <div class="text-[10px] opacity-70">1P人数 M</div>
+                  <div id="calc-M" class="text-cyber-orange text-lg">--</div>
+                </div>
+              </div>
+              <div id="all-in-banner" class="hidden mt-3 p-3 rounded border border-cyber-green bg-cyber-dark/50 neon-green">
+                <div class="text-cyber-green font-sf font-bold text-sm">✅ 全員参加確定（抽選不要）</div>
+                <div class="text-[10px] text-cyber-text opacity-70 mt-1">N ≤ D</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="bg-cyber-dark rounded-lg shadow-xl overflow-hidden border border-cyber-table-border">
+          <div class="p-4 border-b border-cyber-table-border flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <h2 class="text-base md:text-lg font-sf text-cyber-orange tracking-widest">PARTICIPANTS</h2>
+              <span id="participant-count" class="text-[10px] font-sf px-2 py-1 rounded-full border border-cyber-table-border text-cyber-text opacity-80">0 人</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="openAddModal()" class="bg-cyber-dark border border-cyber-orange hover:bg-cyber-orange/20 text-cyber-orange px-3 py-2 rounded font-bold shadow text-xs transition-colors">＋ 追加</button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="sticky top-0 bg-[#111827] z-10">
+                <tr class="border-b border-cyber-table-border text-cyber-text opacity-70 select-none text-xs font-sf">
+                  <th class="p-3 text-center w-20 text-cyber-orange">番号</th>
+                  <th class="p-3">名前</th>
+                  <th class="p-3 text-center w-36">ステータス</th>
+                  <th class="p-3 text-center w-20">操作</th>
+                </tr>
+              </thead>
+              <tbody id="participant-tbody"></tbody>
+            </table>
+          </div>
+
+          <div id="participant-empty" class="hidden p-6 text-center text-cyber-text opacity-60 text-sm">
+            まだ参加者が登録されていません。右上の「＋ 追加」から登録してください。
+          </div>
+        </section>
+
+        <section class="bg-cyber-dark rounded-lg shadow-xl overflow-hidden border border-cyber-table-border">
+          <div class="p-4 border-b border-cyber-table-border flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <h2 class="text-base md:text-lg font-sf text-cyber-orange tracking-widest">PROGRESS</h2>
+              <span id="progress-hint" class="text-[10px] font-sf px-2 py-1 rounded-full border border-cyber-table-border text-cyber-text opacity-70">抽選 → 1P組み合わせ → 勝者確定</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-run-lottery" type="button" onclick="runLotteryWithEffect()" class="bg-cyber-orange hover:bg-[#ea580c] text-cyber-bg px-4 py-2 rounded font-bold font-sf shadow-[0_0_10px_#ffaa00] transition-transform active:scale-95 text-xs md:text-sm">🎲 抽選実行</button>
+              <button id="btn-generate-pairs" type="button" onclick="generatePairs()" class="bg-cyber-dark border border-cyber-orange text-cyber-orange hover:bg-cyber-orange/20 px-4 py-2 rounded font-bold font-sf shadow transition-colors text-xs md:text-sm disabled:opacity-40" disabled>🥊 1Pマッチ組み合わせ生成</button>
+            </div>
+          </div>
+
+          <div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-cyber-bg border border-cyber-table-border rounded-lg p-4">
+              <div class="flex items-center justify-between mb-3">
+                <div class="text-[10px] font-sf text-cyber-orange tracking-widest">抽選演出</div>
+                <div id="effect-state" class="text-[10px] font-sf text-cyber-text opacity-70">待機中</div>
+              </div>
+              <div class="bg-[#0d131f] border border-cyber-table-border rounded-lg p-4 min-h-[88px] flex items-center justify-center">
+                <div class="text-center">
+                  <div class="text-[10px] text-cyber-text opacity-60 font-sf tracking-widest">SHUFFLE</div>
+                  <div id="shuffle-name" class="text-lg md:text-xl font-bold text-cyber-orange font-sf mt-1 text-neon-orange">--</div>
+                  <div id="shuffle-sub" class="text-[10px] text-cyber-text opacity-60 mt-1">抽選実行でシャッフル演出（0.8〜1.2秒）</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-cyber-bg border border-cyber-table-border rounded-lg p-4">
+              <div class="flex items-center justify-between mb-3">
+                <div class="text-[10px] font-sf text-cyber-orange tracking-widest">1Pマッチ状態</div>
+                <div id="match-state" class="text-[10px] font-sf text-cyber-text opacity-70">未生成</div>
+              </div>
+              <div id="pairs-empty" class="text-sm text-cyber-text opacity-60">組み合わせはまだ生成されていません。</div>
+              <div id="pairs-wrap" class="hidden space-y-3"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="bg-cyber-dark rounded-lg shadow-xl overflow-hidden border border-cyber-table-border">
+          <div class="p-4 border-b border-cyber-table-border flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <h2 class="text-base md:text-lg font-sf text-cyber-orange tracking-widest">RESULT</h2>
+              <span id="result-count" class="text-[10px] font-sf px-2 py-1 rounded-full border border-cyber-table-border text-cyber-text opacity-80">0 人確定</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="copyConfirmedNames()" class="bg-cyber-dark border border-cyber-green text-cyber-green hover:bg-cyber-green/20 px-3 py-2 rounded font-bold shadow text-xs transition-colors">📋 名前一覧コピー</button>
+            </div>
+          </div>
+          <div class="p-4">
+            <div class="text-[10px] text-cyber-text opacity-60 mb-2 font-sf">確定対象: 抽選当選 / マッチ当選</div>
+            <div class="bg-cyber-bg border border-cyber-table-border rounded-lg overflow-hidden">
+              <div id="confirmed-empty" class="p-4 text-center text-cyber-text opacity-60 text-sm">まだ確定者がいません。</div>
+              <ul id="confirmed-list" class="hidden divide-y divide-cyber-table-border"></ul>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div id="addModal" class="hidden fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 p-4">
+      <div class="bg-[#0d131f] border border-cyber-orange rounded-xl shadow-[0_0_30px_rgba(255,170,0,0.3)] p-6 w-[92%] max-w-md flex flex-col gap-4 neon-orange">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-sf text-cyber-orange tracking-widest">＋ 参加者追加</h3>
+          <button type="button" onclick="closeAddModal()" class="text-cyber-text hover:text-cyber-pink font-bold font-sf transition-colors">✖</button>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3">
+          <label class="flex flex-col gap-1">
+            <span class="text-[10px] font-sf text-cyber-orange tracking-widest">番号（手入力）</span>
+            <input id="add-id" type="number" min="1" inputmode="numeric" class="w-full bg-cyber-bg border border-cyber-orange text-cyber-text px-3 py-2 rounded font-bold outline-none focus:border-cyber-green transition-colors font-sf" placeholder="例: 101" />
+            <span class="text-[10px] text-cyber-text opacity-60">※受付カードと対応させるため自動採番しません</span>
+          </label>
+
+          <label class="flex flex-col gap-1">
+            <span class="text-[10px] font-sf text-cyber-orange tracking-widest">名前</span>
+            <input id="add-name" type="text" class="w-full bg-cyber-bg border border-cyber-table-border text-cyber-text px-3 py-2 rounded font-bold outline-none focus:border-cyber-orange transition-colors" placeholder="例: ヤミズ" />
+          </label>
+        </div>
+
+        <div class="flex gap-3">
+          <button type="button" onclick="closeAddModal()" class="flex-1 py-2 bg-transparent border border-gray-500 text-gray-300 font-bold font-sf rounded hover:bg-gray-700 transition">キャンセル</button>
+          <button type="button" onclick="addParticipantFromModal()" class="flex-1 py-2 bg-cyber-orange text-cyber-bg font-bold font-sf rounded hover:brightness-110 transition">追加</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="custom-alert-modal" class="hidden fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 p-4">
+      <div class="bg-[#0d131f] border border-cyber-orange rounded-xl shadow-[0_0_30px_rgba(255,170,0,0.3)] p-6 max-w-sm w-[92%] flex flex-col gap-4">
+        <p id="custom-alert-msg" class="text-cyber-text font-sf text-sm leading-relaxed whitespace-pre-line"></p>
+        <button id="custom-alert-ok" class="py-2 bg-cyber-orange text-cyber-bg font-bold font-sf rounded hover:brightness-110 transition">OK</button>
+      </div>
+    </div>
+
+    <div id="custom-confirm-modal" class="hidden fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 p-4">
+      <div class="bg-[#0d131f] border border-cyber-orange rounded-xl shadow-[0_0_30px_rgba(255,170,0,0.3)] p-6 max-w-sm w-[92%] flex flex-col gap-4">
+        <p id="custom-confirm-msg" class="text-cyber-text font-sf text-sm leading-relaxed whitespace-pre-line"></p>
+        <div class="flex gap-3">
+          <button id="custom-confirm-cancel" class="flex-1 py-2 bg-transparent border border-gray-500 text-gray-300 font-bold font-sf rounded hover:bg-gray-700 transition">キャンセル</button>
+          <button id="custom-confirm-ok" class="flex-1 py-2 bg-cyber-pink text-white font-bold font-sf rounded hover:brightness-110 transition">OK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SAVE_KEY = 'lottery_state';
+
+    /** @type {{ id:number, name:string, status:'pending'|'won_lottery'|'match'|'won_match'|'lost' }[]} */
+    let participants = [];
+    let DValue = 0;
+
+    /** @type {{ leftId:number, rightId:number, winnerId:number|null }[]} */
+    let matchPairs = [];
+    let lastLottery = null; // { mode, lotterySlots, M, ranAt }
+    let isAnimating = false;
+
+    function clampInt(n) {
+      const x = Number(n);
+      if (!Number.isFinite(x)) return 0;
+      return Math.trunc(x);
+    }
+
+    function calcLottery(D, N) {
+      if (N <= D) {
+        return { mode: 'ALL_IN', lotterySlots: 0, M: 0 };
+      }
+
+      const surplus = N - D;
+      const M_raw = Math.min(surplus, D);
+      const M = M_raw % 2 === 1 ? M_raw + 1 : M_raw;
+      const lotterySlots = D - M / 2;
+
+      if (N >= 2 * D) {
+        return { mode: 'PRELIM_LOTTERY', lotterySlots, M };
+      } else {
+        return { mode: 'NORMAL', lotterySlots, M };
+      }
+    }
+
+    function statusMeta(status) {
+      switch (status) {
+        case 'pending':
+          return { label: '未抽選', cls: 'text-gray-300 border-gray-600 bg-cyber-bg' };
+        case 'won_lottery':
+          return { label: '抽選当選 ✅', cls: 'text-cyber-green border-cyber-green bg-cyber-dark/40' };
+        case 'match':
+          return { label: '1Pマッチ 🥊', cls: 'text-cyber-orange border-cyber-orange bg-cyber-dark/40' };
+        case 'won_match':
+          return { label: 'マッチ当選 🏆', cls: 'text-cyber-blue border-cyber-blue bg-cyber-dark/40' };
+        case 'lost':
+          return { label: '落選', cls: 'text-cyber-red border-cyber-red bg-cyber-dark/20 opacity-70' };
+        default:
+          return { label: String(status), cls: 'text-cyber-text border-cyber-table-border bg-cyber-bg' };
+      }
+    }
+
+    function saveState() {
+      try {
+        const state = { DValue, participants, matchPairs, lastLottery };
+        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('saveState error:', e);
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return false;
+        const s = JSON.parse(raw);
+        if (!s || typeof s !== 'object') return false;
+        DValue = clampInt(s.DValue);
+        participants = Array.isArray(s.participants) ? s.participants : [];
+        participants = participants
+          .map(p => ({
+            id: clampInt(p.id),
+            name: String(p.name || ''),
+            status: (p.status === 'pending' || p.status === 'won_lottery' || p.status === 'match' || p.status === 'won_match' || p.status === 'lost') ? p.status : 'pending',
+          }))
+          .filter(p => p.id > 0 && p.name.trim() !== '');
+        matchPairs = Array.isArray(s.matchPairs) ? s.matchPairs.map(m => ({
+          leftId: clampInt(m.leftId),
+          rightId: clampInt(m.rightId),
+          winnerId: (m.winnerId === null || m.winnerId === undefined) ? null : clampInt(m.winnerId),
+        })) : [];
+        lastLottery = s.lastLottery && typeof s.lastLottery === 'object' ? s.lastLottery : null;
+        return true;
+      } catch (e) {
+        console.warn('loadState error:', e);
+        return false;
+      }
+    }
+
+    function showResumeBanner() {
+      const el = document.getElementById('resume-banner');
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 3500);
+    }
+
+    function showAlert(msg) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('custom-alert-modal');
+        document.getElementById('custom-alert-msg').innerText = msg;
+        modal.classList.remove('hidden');
+        const okBtn = document.getElementById('custom-alert-ok');
+        const handler = () => {
+          modal.classList.add('hidden');
+          okBtn.removeEventListener('click', handler);
+          resolve();
+        };
+        okBtn.addEventListener('click', handler);
+      });
+    }
+
+    function showConfirm(msg) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('custom-confirm-modal');
+        document.getElementById('custom-confirm-msg').innerText = msg;
+        modal.classList.remove('hidden');
+        const okBtn = document.getElementById('custom-confirm-ok');
+        const cancelBtn = document.getElementById('custom-confirm-cancel');
+        const onOk = () => { modal.classList.add('hidden'); cleanup(); resolve(true); };
+        const onCancel = () => { modal.classList.add('hidden'); cleanup(); resolve(false); };
+        const cleanup = () => {
+          okBtn.removeEventListener('click', onOk);
+          cancelBtn.removeEventListener('click', onCancel);
+        };
+        okBtn.addEventListener('click', onOk);
+        cancelBtn.addEventListener('click', onCancel);
+      });
+    }
+
+    function openAddModal() {
+      document.getElementById('add-id').value = '';
+      document.getElementById('add-name').value = '';
+      const modal = document.getElementById('addModal');
+      modal.classList.remove('hidden');
+      setTimeout(() => document.getElementById('add-id').focus(), 60);
+    }
+
+    function closeAddModal() {
+      const modal = document.getElementById('addModal');
+      modal.classList.add('hidden');
+    }
+
+    function addParticipantFromModal() {
+      const id = clampInt(document.getElementById('add-id').value);
+      const name = String(document.getElementById('add-name').value || '').trim();
+      if (id <= 0) return showAlert('番号（正の整数）を入力してください');
+      if (!name) return showAlert('名前を入力してください');
+      if (participants.some(p => p.id === id)) return showAlert('同じ番号が既に登録されています');
+      participants.push({ id, name, status: 'pending' });
+      participants.sort((a, b) => a.id - b.id);
+      closeAddModal();
+      matchPairs = [];
+      lastLottery = null;
+      saveState();
+      renderAll();
+    }
+
+    async function removeParticipant(id) {
+      if (!await showConfirm('この参加者を削除しますか？')) return;
+      participants = participants.filter(p => p.id !== id);
+      matchPairs = matchPairs.filter(m => m.leftId !== id && m.rightId !== id);
+      lastLottery = null;
+      saveState();
+      renderAll();
+    }
+
+    function execResetLottery() {
+      resetLottery();
+    }
+
+    function resetLottery() {
+      participants = participants.map(p => ({ ...p, status: 'pending' }));
+      matchPairs = [];
+      lastLottery = null;
+      saveState();
+      renderAll();
+    }
+
+    async function execFullReset() {
+      if (!await showConfirm('全リセットしますか？\n※参加者も含めて全て削除されます（元に戻せません）')) return;
+      participants = [];
+      matchPairs = [];
+      lastLottery = null;
+      DValue = 0;
+      try { localStorage.removeItem(SAVE_KEY); } catch {}
+      const dEl = document.getElementById('inputD');
+      dEl.value = '';
+      renderAll();
+    }
+
+    function shuffleCopy(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function pickN(arr, n) {
+      return shuffleCopy(arr).slice(0, Math.max(0, n));
+    }
+
+    function setAnimating(on) {
+      isAnimating = on;
+      const runBtn = document.getElementById('btn-run-lottery');
+      const genBtn = document.getElementById('btn-generate-pairs');
+      runBtn.disabled = on;
+      if (on) genBtn.disabled = true;
+      runBtn.classList.toggle('opacity-60', on);
+      runBtn.classList.toggle('cursor-not-allowed', on);
+      document.getElementById('effect-state').innerText = on ? '抽選中...' : '待機中';
+    }
+
+    function canRunLottery() {
+      const D = clampInt(document.getElementById('inputD').value);
+      if (D <= 0) return false;
+      if (participants.length <= 0) return false;
+      return true;
+    }
+
+    function runLotteryCore() {
+      const D = clampInt(document.getElementById('inputD').value);
+      const N = participants.length;
+      const res = calcLottery(D, N);
+
+      participants = participants.map(p => ({ ...p, status: 'pending' }));
+      matchPairs = [];
+
+      if (res.mode === 'ALL_IN') {
+        participants = participants.map(p => ({ ...p, status: 'won_lottery' }));
+        lastLottery = { ...res, ranAt: Date.now() };
+        saveState();
+        renderAll();
+        return;
+      }
+
+      const allIds = participants.map(p => p.id);
+      const pickedLotteryIds = new Set();
+      const pickedMatchIds = new Set();
+
+      if (res.mode === 'NORMAL') {
+        const lotteryIds = pickN(allIds, res.lotterySlots);
+        lotteryIds.forEach(id => pickedLotteryIds.add(id));
+        const remaining = allIds.filter(id => !pickedLotteryIds.has(id));
+        const matchIds = pickN(remaining, res.M);
+        matchIds.forEach(id => pickedMatchIds.add(id));
+      } else if (res.mode === 'PRELIM_LOTTERY') {
+        const combined = pickN(allIds, res.lotterySlots + res.M);
+        const lotteryIds = combined.slice(0, res.lotterySlots);
+        const matchIds = combined.slice(res.lotterySlots);
+        lotteryIds.forEach(id => pickedLotteryIds.add(id));
+        matchIds.forEach(id => pickedMatchIds.add(id));
+      }
+
+      participants = participants.map(p => {
+        if (pickedLotteryIds.has(p.id)) return { ...p, status: 'won_lottery' };
+        if (pickedMatchIds.has(p.id)) return { ...p, status: 'match' };
+        return { ...p, status: 'lost' };
+      });
+
+      lastLottery = { ...res, ranAt: Date.now() };
+      saveState();
+      renderAll();
+    }
+
+    async function runLotteryWithEffect() {
+      if (isAnimating) return;
+      const D = clampInt(document.getElementById('inputD').value);
+      if (D <= 0) return showAlert('D（当日枠）を入力してください');
+      if (participants.length <= 0) return showAlert('参加者がいません');
+
+      if (!await showConfirm('抽選を実行しますか？\n※現在の抽選/マッチ状態は上書きされます')) return;
+
+      setAnimating(true);
+      const names = shuffleCopy(participants.map(p => p.name));
+      const target = document.getElementById('shuffle-name');
+      const sub = document.getElementById('shuffle-sub');
+      sub.innerText = '抽選中...（シャッフル演出）';
+
+      const duration = 800 + Math.floor(Math.random() * 401);
+      const start = performance.now();
+      let idx = 0;
+      const tick = () => {
+        const now = performance.now();
+        if (now - start >= duration) return;
+        target.innerText = names[idx % Math.max(1, names.length)] || '--';
+        idx++;
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+
+      await new Promise(r => setTimeout(r, duration));
+      runLotteryCore();
+      sub.innerText = '抽選結果を確定しました';
+      setAnimating(false);
+    }
+
+    function generatePairs() {
+      if (!lastLottery || !lastLottery.M) return;
+      const matchPeople = participants.filter(p => p.status === 'match');
+      if (matchPeople.length < 2) return;
+      const shuffled = shuffleCopy(matchPeople);
+      const pairs = [];
+      for (let i = 0; i < shuffled.length; i += 2) {
+        if (!shuffled[i + 1]) break;
+        pairs.push({ leftId: shuffled[i].id, rightId: shuffled[i + 1].id, winnerId: null });
+      }
+      matchPairs = pairs;
+      saveState();
+      renderAll();
+    }
+
+    function setPairWinner(pairIndex, winnerSide) {
+      const pair = matchPairs[pairIndex];
+      if (!pair || pair.winnerId !== null) return;
+      const winnerId = winnerSide === 'left' ? pair.leftId : pair.rightId;
+      const loserId = winnerSide === 'left' ? pair.rightId : pair.leftId;
+      matchPairs[pairIndex] = { ...pair, winnerId };
+
+      participants = participants.map(p => {
+        if (p.id === winnerId) return { ...p, status: 'won_match' };
+        if (p.id === loserId) return { ...p, status: 'lost' };
+        return p;
+      });
+      saveState();
+      renderAll();
+    }
+
+    function computeAndRenderCalc() {
+      const dEl = document.getElementById('inputD');
+      const D = clampInt(dEl.value);
+      const N = participants.length;
+      document.getElementById('inputN').value = String(N);
+
+      const badge = document.getElementById('mode-badge');
+      const allInBanner = document.getElementById('all-in-banner');
+      const slotsEl = document.getElementById('calc-lotterySlots');
+      const mEl = document.getElementById('calc-M');
+
+      if (D <= 0) {
+        slotsEl.innerText = '--';
+        mEl.innerText = '--';
+        badge.innerText = 'MODE: --';
+        badge.className = 'text-[10px] font-sf px-2 py-1 rounded-full border border-cyber-table-border text-cyber-text opacity-80';
+        allInBanner.classList.add('hidden');
+        return;
+      }
+
+      const res = calcLottery(D, N);
+      slotsEl.innerText = String(res.lotterySlots);
+      mEl.innerText = String(res.M);
+
+      allInBanner.classList.toggle('hidden', res.mode !== 'ALL_IN');
+      if (res.mode === 'ALL_IN') {
+        badge.innerText = 'MODE: ALL_IN';
+        badge.className = 'text-[10px] font-sf px-2 py-1 rounded-full border border-cyber-green text-cyber-green bg-cyber-dark/50 neon-green';
+      } else if (res.mode === 'NORMAL') {
+        badge.innerText = 'MODE: NORMAL';
+        badge.className = 'text-[10px] font-sf px-2 py-1 rounded-full border border-cyber-orange text-cyber-orange bg-cyber-dark/40 neon-orange';
+      } else {
+        badge.innerText = 'MODE: PRELIM_LOTTERY';
+        badge.className = 'text-[10px] font-sf px-2 py-1 rounded-full border border-cyber-pink text-cyber-pink bg-cyber-dark/40';
+      }
+    }
+
+    function renderParticipants() {
+      const tbody = document.getElementById('participant-tbody');
+      const empty = document.getElementById('participant-empty');
+      tbody.innerHTML = '';
+
+      document.getElementById('participant-count').innerText = `${participants.length} 人`;
+      empty.classList.toggle('hidden', participants.length !== 0);
+
+      const sorted = [...participants].sort((a, b) => a.id - b.id);
+      sorted.forEach(p => {
+        const meta = statusMeta(p.status);
+        const tr = document.createElement('tr');
+        const dimRow = p.status === 'lost' ? 'opacity-70' : '';
+        tr.className = `border-b border-cyber-table-border hover:bg-[#1a2333] transition-colors ${dimRow}`;
+        tr.innerHTML = `
+          <td class="p-3 text-center font-sf text-cyber-orange text-sm">${p.id}</td>
+          <td class="p-3 font-bold text-cyber-text leading-tight">${escapeHtml(p.name)}</td>
+          <td class="p-3 text-center">
+            <span class="inline-flex items-center justify-center px-2 py-1 rounded-full border text-[10px] font-sf ${meta.cls}">${meta.label}</span>
+          </td>
+          <td class="p-3 text-center">
+            <button type="button" onclick="execRemove(${p.id})" class="text-cyber-pink text-xs border border-cyber-pink hover:bg-cyber-pink hover:text-white px-2 py-1 rounded font-sf transition-colors">DEL</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderPairs() {
+      const empty = document.getElementById('pairs-empty');
+      const wrap = document.getElementById('pairs-wrap');
+
+      if (!matchPairs || matchPairs.length === 0) {
+        empty.classList.remove('hidden');
+        wrap.classList.add('hidden');
+        wrap.innerHTML = '';
+        document.getElementById('match-state').innerText = '未生成';
+        return;
+      }
+
+      empty.classList.add('hidden');
+      wrap.classList.remove('hidden');
+      wrap.innerHTML = '';
+
+      const allDone = matchPairs.every(p => p.winnerId !== null);
+      document.getElementById('match-state').innerText = allDone ? '✅ 1Pマッチ完了' : '進行中（勝者選択）';
+
+      matchPairs.forEach((pair, idx) => {
+        const left = participants.find(p => p.id === pair.leftId);
+        const right = participants.find(p => p.id === pair.rightId);
+        const leftName = left ? left.name : `#${pair.leftId}`;
+        const rightName = right ? right.name : `#${pair.rightId}`;
+        const decided = pair.winnerId !== null;
+        const leftWon = decided && pair.winnerId === pair.leftId;
+        const rightWon = decided && pair.winnerId === pair.rightId;
+
+        const card = document.createElement('div');
+        card.className = `p-3 rounded-lg border ${decided ? 'border-cyber-green bg-[#0d131f]' : 'border-cyber-table-border bg-[#111827]'} shadow-sm`;
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="text-[10px] font-sf text-cyber-orange opacity-70">PAIR #${idx + 1}</div>
+            <div class="text-[10px] font-sf ${decided ? 'text-cyber-green' : 'text-cyber-text opacity-60'}">${decided ? '確定済み' : '未確定'}</div>
+          </div>
+
+          <div class="grid grid-cols-[1fr_auto_1fr] gap-2 items-center">
+            <div class="p-3 rounded-lg border ${leftWon ? 'border-cyber-blue bg-cyber-blue/10' : (decided ? 'border-cyber-table-border opacity-60' : 'border-cyber-table-border')}">
+              <div class="font-bold text-cyber-text truncate">${escapeHtml(leftName)}</div>
+            </div>
+            <div class="text-xs font-sf text-cyber-orange opacity-70">VS</div>
+            <div class="p-3 rounded-lg border ${rightWon ? 'border-cyber-blue bg-cyber-blue/10' : (decided ? 'border-cyber-table-border opacity-60' : 'border-cyber-table-border')}">
+              <div class="font-bold text-cyber-text truncate text-right">${escapeHtml(rightName)}</div>
+            </div>
+          </div>
+
+          <div class="mt-3 grid grid-cols-2 gap-2">
+            <button type="button" ${decided ? 'disabled' : ''} onclick="chooseWinner(${idx}, 'left')" class="py-3 rounded font-bold font-sf text-xs border ${decided ? 'opacity-40 cursor-not-allowed border-cyber-table-border text-cyber-text' : 'border-cyber-orange text-cyber-orange hover:bg-cyber-orange/20'}">← 左の勝ち</button>
+            <button type="button" ${decided ? 'disabled' : ''} onclick="chooseWinner(${idx}, 'right')" class="py-3 rounded font-bold font-sf text-xs border ${decided ? 'opacity-40 cursor-not-allowed border-cyber-table-border text-cyber-text' : 'border-cyber-orange text-cyber-orange hover:bg-cyber-orange/20'}">右の勝ち →</button>
+          </div>
+        `;
+        wrap.appendChild(card);
+      });
+    }
+
+    function renderResult() {
+      const confirmed = getConfirmed();
+      document.getElementById('result-count').innerText = `${confirmed.length} 人確定`;
+
+      const empty = document.getElementById('confirmed-empty');
+      const list = document.getElementById('confirmed-list');
+
+      if (confirmed.length === 0) {
+        empty.classList.remove('hidden');
+        list.classList.add('hidden');
+        list.innerHTML = '';
+        return;
+      }
+
+      empty.classList.add('hidden');
+      list.classList.remove('hidden');
+      list.innerHTML = '';
+
+      const D = clampInt(document.getElementById('inputD').value);
+      const N = participants.length;
+      const isAllIn = D > 0 && calcLottery(D, N).mode === 'ALL_IN';
+
+      confirmed
+        .sort((a, b) => a.id - b.id)
+        .forEach(p => {
+          const meta = isAllIn
+            ? { label: '参加確定 ✅', cls: 'text-cyber-green border-cyber-green bg-cyber-dark/40' }
+            : statusMeta(p.status);
+          const li = document.createElement('li');
+          li.className = 'p-3 flex items-center justify-between gap-3';
+          li.innerHTML = `
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="font-sf text-cyber-orange w-16 text-center shrink-0">#${p.id}</div>
+              <div class="font-bold text-cyber-text truncate">${escapeHtml(p.name)}</div>
+            </div>
+            <span class="shrink-0 inline-flex items-center justify-center px-2 py-1 rounded-full border text-[10px] font-sf ${meta.cls}">${meta.label}</span>
+          `;
+          list.appendChild(li);
+        });
+    }
+
+    function getConfirmed() {
+      const D = clampInt(document.getElementById('inputD').value);
+      const N = participants.length;
+      if (D > 0 && calcLottery(D, N).mode === 'ALL_IN') return [...participants];
+      return participants.filter(p => p.status === 'won_lottery' || p.status === 'won_match');
+    }
+
+    async function copyConfirmedNames() {
+      const confirmed = getConfirmed().sort((a, b) => a.id - b.id);
+      if (confirmed.length === 0) return showAlert('確定者がいません');
+      const text = confirmed.map(p => p.name).join('\n');
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          await showAlert('📋 クリップボードにコピーしました');
+        } else {
+          fallbackCopy(text);
+          await showAlert('📋 コピーしました');
+        }
+      } catch {
+        fallbackCopy(text);
+        await showAlert('📋 コピーしました');
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try { document.execCommand('copy'); } catch {}
+      document.body.removeChild(ta);
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function updateButtons() {
+      const D = clampInt(document.getElementById('inputD').value);
+      const N = participants.length;
+      const canLottery = D > 0 && N > 0 && !isAnimating;
+      document.getElementById('btn-run-lottery').disabled = !canLottery;
+
+      const res = D > 0 ? calcLottery(D, N) : { mode: 'ALL_IN', lotterySlots: 0, M: 0 };
+      const hasMatchStage = res.mode !== 'ALL_IN' && res.M >= 2;
+      const afterLottery = !!lastLottery && (lastLottery.ranAt != null);
+      const matchPeopleCount = participants.filter(p => p.status === 'match').length;
+      const canGenerate = !isAnimating && afterLottery && hasMatchStage && matchPairs.length === 0 && matchPeopleCount >= 2;
+      const btn = document.getElementById('btn-generate-pairs');
+      btn.disabled = !canGenerate;
+    }
+
+    function renderAll() {
+      computeAndRenderCalc();
+      renderParticipants();
+      renderPairs();
+      renderResult();
+      updateButtons();
+    }
+
+    function wireEvents() {
+      const dEl = document.getElementById('inputD');
+      dEl.addEventListener('input', () => {
+        DValue = clampInt(dEl.value);
+        saveState();
+        renderAll();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeAddModal();
+          document.getElementById('custom-alert-modal').classList.add('hidden');
+          document.getElementById('custom-confirm-modal').classList.add('hidden');
+        }
+      });
+    }
+
+    function execRemove(id) { removeParticipant(id); }
+    function chooseWinner(pairIndex, side) { setPairWinner(pairIndex, side); }
+
+    (function init() {
+      const restored = loadState();
+      const dEl = document.getElementById('inputD');
+      dEl.value = DValue ? String(DValue) : '';
+      if (restored) showResumeBanner();
+      wireEvents();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
+
