@@ -26,8 +26,10 @@ struct CameraState {
 /// 音声は扱わない（iOS 標準の画面収録のマイク録音と競合させないため）。
 final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
     static let fpsSteps = [60, 120, 240]
-    /// 起動時の fps。前回の選択は引き継がず、毎回これで始める（大会中に 240 にしても、再起動で 120 に戻る）
-    static let launchFPS = 120
+    /// 起動時の fps。前回の選択は引き継がず、毎回これで始める（大会中に 240 にしても、再起動で 60 に戻る）
+    /// HDMI 出力は実質 60Hz なので、ふだんは 60fps で動かして発熱・負荷を抑える（CEO 2026-12-05）。
+    /// リプレイを高 fps のスローで見せたいときだけ、画面の fps ボタンで 120/240 に上げる。
+    static let launchFPS = 60
 
     let session = AVCaptureSession()
     private let sessionQueue = DispatchQueue(label: "beyhud.camera.session")
@@ -228,6 +230,7 @@ final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDele
             state.width = Int(dims.width)
             state.height = Int(dims.height)
             state.error = nil
+            Diagnostics.shared.log("カメラを \(target)fps（\(dims.width)×\(dims.height)）に設定しました")
             return
         }
         state.error = "\(fps)fps に対応するフォーマットがありません"
@@ -377,14 +380,20 @@ final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDele
             throttleCap = cap
             applyEffectiveFPS()
             // 画面にはメッセージを出さない（fps ボタンの数字だけ変わる）。原因は診断ログで追える
-            Diagnostics.shared.log("負荷が高いため fps を \(state.requestedFPS) に制限しました")
+            // 選んでいる fps が上限以下なら実際には何も変わらないので記録しない（60fps のときなど）
+            if preferredFPS > cap {
+                Diagnostics.shared.log("負荷が高いため fps を \(state.requestedFPS) に制限しました")
+            }
         } else if throttleCap != nil, restoreWork == nil {
             let work = DispatchWorkItem { [weak self] in
                 guard let self else { return }
                 self.restoreWork = nil
+                let wasLimiting = self.preferredFPS > (self.throttleCap ?? Int.max)
                 self.throttleCap = nil
                 self.applyEffectiveFPS()
-                Diagnostics.shared.log("負荷が下がったため fps の制限を解除しました（\(self.state.requestedFPS)fps）")
+                if wasLimiting {
+                    Diagnostics.shared.log("負荷が下がったため fps の制限を解除しました（\(self.state.requestedFPS)fps）")
+                }
             }
             restoreWork = work
             sessionQueue.asyncAfter(deadline: .now() + 60, execute: work)

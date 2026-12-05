@@ -470,7 +470,7 @@ OBS用HUDディスプレイ（**受信専用**・Ver.34）。管理アプリか�
 
 | 層（下→上） | 担当 |
 |---|---|
-| `CameraPreviewView` | 背面広角カメラ。60/120/240fps（1080p優先）。**起動時は毎回 120fps**（前回の選択は引き継がない）。実機 iPhone で 240fps 安定を確認済 |
+| `CameraPreviewView` | 背面広角カメラ。60/120/240fps（1080p優先）。**起動時は毎回 60fps**（前回の選択は引き継がない。HDMI 出力が実質 60Hz のため、ふだんは 60fps で負荷・発熱を抑える。2026-12-05 に 120fps から変更）。120/240fps は「60」ボタンで切り替える（リプレイを高 fps のスローで見せたいとき）。実機 iPhone で 240fps 安定を確認済 |
 | `ReplayPlayerView` | リプレイ再生（AVPlayer）。リプレイ中のみ表示 |
 | WKWebView | score.html（HUD・PeerJS・スコア処理は従来通り） |
 
@@ -489,9 +489,15 @@ OBS用HUDディスプレイ（**受信専用**・Ver.34）。管理アプリか�
   - HDMI 側の HUD は score.html を動かさず、スマホ側 score.html の DOM の変化を複製して表示する（`MirrorScripts.swift` の送信側 → `mirror.html`）。PeerJS などのロジックはスマホ側にだけある
   - HDMI 側のカメラ映像はカメラのフレームを直接表示する（プレビューレイヤーを2枚つなぐとスマホ側が真っ黒になるため）
   - 外部出力は実質 60Hz 上限。高 fps の効果は主にリプレイのスロー
-- 発熱・カメラのシステム圧力が高いと自動で fps を制限する（serious で 120fps まで。下がれば解除）
+- 発熱・カメラのシステム圧力が高いと自動で fps を制限する（serious で 120fps まで。下がれば解除）。診断ログには、実際に fps が下がるときだけ記録する
+- **画面収録の見張り**（`RecordingMonitor.swift`）: iOS 標準の画面収録が動いているかを見る。BeyHUD は全画面でステータスバーが出ず、録画中の赤い表示が見えないため
+  - 録画中は **HDMI 側にだけ「● REC」**（右上・点滅）を出す。iPhone 側に出すと録画に映り込むので出さない
+  - 録画が途中で止まったら、**iPhone と HDMI の両方に警告**「● 画面収録が止まりました」を出す（止まった後なので録画には入らない）。iPhone 側はタップで閉じる。録画を再開しても消える
+  - 判定は `UIScreen.isCaptured` を使う。`sceneCaptureState` はアプリが後ろ（コントロールセンター等）にいる間は更新されず「収録中」のまま残るため（2026-12-05 実機で確認）。HDMI 接続中だけは `isCaptured` が画面の複製でも true になりうるため `sceneCaptureState` で判定する（HDMI 接続中の挙動は未確認）
+  - 理由: 2026-11-21 の大会で、据え付けのとき本体を握り直した瞬間（画面ロックと思われる）に録画が止まり、3分で切れていたことに気付けなかった
+  - BeyHUD は画面端の操作を一度目は受け流す（`preferredScreenEdgesDeferringSystemGestures = .all`）。アプリ内でコントロールセンターを開くには、右上の角から下へ**2回**スワイプする。アプリから画面収録を止める手段は iOS に無い
 - **固まり対策**（`HUDViewController.swift`）: score.html の描画プロセスが落ちたら再読み込み／JS が12秒応答しなければ再読み込み／本文の準備完了（`domReady`）が15秒来なければ診断ログに記録。固まり監視と HDMI 複製は、ページ全体の読み込み完了（Web フォント待ちで来ないことがある）ではなく `domReady` で始める
-- **診断ログ**（`Diagnostics.swift`）: アプリの Documents/`diagnostics.log`（約400KB）。起動・切替・メモリ・発熱・カメラ中断・固まり・前回の突然終了・MetricKit 診断を記録する。取り出し方は iPhone の「ファイル」→ このiPhone内 → BeyHUD、または Mac から次で取得:
+- **診断ログ**（`Diagnostics.swift`）: アプリの Documents/`diagnostics.log`（約400KB）。起動・切替・メモリ・発熱・カメラ中断・固まり・前回の突然終了・MetricKit 診断・カメラの fps・画面収録の開始/停止（録画の長さ）・HDMI のつなぎ/外しを記録する。取り出し方は iPhone の「ファイル」→ このiPhone内 → BeyHUD、または Mac から次で取得:
   `xcrun devicectl device copy from --device <UDID> --domain-type appDataContainer --domain-identifier com.yamizaki.beyhud --source Documents/diagnostics.log --destination ./diagnostics.log`（iPhone のロック解除が必要）
 - JS ↔ Swift ブリッジ（PeerJS の `type` とは別系統）:
 
