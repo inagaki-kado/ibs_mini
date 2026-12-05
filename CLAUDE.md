@@ -30,7 +30,7 @@
 
 ### 実装時に守ること
 
-- PeerJS: 既存 `type` の変更・削除は禁止。新機能は新しい `type` を追加する（下記「絶対に守るルール」2章の type 一覧が正。`.claude/rules/` は存在しない）
+- PeerJS: 既存 `type` の変更・削除は禁止。新機能は新しい `type` を追加する（下記「絶対に守るルール」2章の type 一覧が正）
 - デザインテーマ（サイバーダーク）・`localStorage` キー/スキーマは無断で変更しない
 - 同じバグを2回直した、または「なぜそうなっているか」説明できない場合は、いったん手を止めて仮説を再検討してから修正する
 - ユーザーが「調査だけ」と指定した場合は実装せず調査結果のみ報告する
@@ -205,27 +205,11 @@
 
 - `tournament.html` を**UIマスター**とし、他アプリのボタン配置・ヘッダー構成をそれに準拠させる
 - 英数字フォント: **Orbitron** / 日本語フォント: **Noto Sans JP**
+- Tailwind クラス名・カラーキーのリネーム禁止
 
 ### 公開ページの例外（CEO 2026-11-26）
 
-`index.html` / `player_stats.html` は外部向けの公開ページで、awwwards・Webby Awards・FWA で受賞を狙える水準を基準にする。
-**上の「変更禁止」は管理アプリ向け。公開ページは、意図を説明できるなら配色を変えてよい。**
-
-現在の公開ページの配色の役割（これを崩さない）:
-
-| 色 | 役割 |
-|---|---|
-| 緑 `#00ff88` | 主役。行動を促すボタン・強調・見出しの下線 |
-| 青 `#0ea5e9` | データ・リンク |
-| 赤 `#ff1f3d` | S.I.T BattleLeague 専用 |
-| ランク帯・メダル・決まり手の色 | 意味のある色として残す |
-
-- タグ類は中立色。光らせる効果（text-shadow / glow）は最小限
-- 細かいデータの数字は Rajdhani（`font-variant-numeric: tabular-nums`）。Orbitron は大見出しだけ（Orbitron の数字は小さいと読みにくい）
-- 調整は各ファイルの `<style>` 末尾の「POLISH LAYER」「ROUND 2」にまとめてある
-- ヒーロー映像は `assets/hero_stadium.mp4` / `.webm` / `_poster.jpg`（`movie.mov` の盤面中央だけを切り抜き、白黒反転＋緑寄せ。名前・手・顔が映らない区間のみ）
-- 写真は**顔をスタンプで隠し済みの大会レポート画像だけ**を使う（開催履歴の「大会レポートの記録」）。顔が出る元写真を新たに載せない
-- 確認は PC（1440px）・タブレット（820px）・スマホ（390px）の3幅で、横スクロールが出ないこと
+`index.html` / `player_stats.html` は上の「変更禁止」の対象外。触る前に [`.claude/rules/public-pages.md`](.claude/rules/public-pages.md) を読む。
 
 ---
 
@@ -234,6 +218,7 @@
 ### 1. single-file アーキテクチャ
 - CSS・JSは全てHTMLに埋め込む
 - 外部ファイルへの分割禁止（`parts.csv` と `./font/` ファイルを除く）
+- 「技術スタック」にある CDN の参照は維持・追加してよい
 
 ### 2. PeerJS メッセージタイプ保護
 以下の `type` 値は**変更・削除禁止**。新機能は新しい `type` 値を定義すること。
@@ -268,27 +253,7 @@
 - `maximum-scale=1.0, user-scalable=no` のviewport設定を維持
 
 ### 4. score.html 保護
-- `./font/DSEG7Classic-BoldItalic.ttf` のパスを変更しないこと
-- `body.pro-mode` / `body.green-mode` クラスの挙動を維持すること
-- iPhone 17 Pro Max 横向き最適化を維持すること
-- **フォント4種の用途分離は意図的**。統合・削減しないこと
-  | フォント | 用途 |
-  |---|---|
-  | DSEG7 Classic | スコア数字（7セグ表示） |
-  | Chakra Petch | UIベース・名前入力・大会名入力 |
-  | Orbitron | システムボタン・ランク表記 |
-  | Noto Sans JP | 和文コメント・キャッチフレーズ |
-- **決まり手エフェクトのアニメーション4種は個別に維持**すること
-  （`xtreme-in` + `xtreme-pulse` / `burst-in` / `over-in` / `spin-in`）。
-  共通アニメーションへの統合禁止。会場モニターは遠距離・視界の端から見られるため、
-  決着を0.5秒で伝える大きな動きは**装飾ではなく機能**
-- **カウントダウン演出3種も個別に維持**（`zoomInBounce` / `slideCutIn` / `explodeShoot`）
-- **ランク表示の多層Glow・`gold-pulse` を弱体化しないこと**（REFERENCE.md のランク仕様が正）
-- **システムボタンをドロワー等に収納しないこと**。`body.pro-mode`（`SYS_PRO` でリモート切替可）
-  で全ボタンが消えるため、配信中のクリーン表示は既に解決済み。
-  ドロワー化は本番中のタップ数を増やす改悪になる
-- 例外: **スコア本体のみ「座布団（半透明黒背景）＋ソリッドシャドウ」方式**を採用している。
-  カメラ映像の上で数字を確実に読ませるための措置。ここに Glow を戻さないこと
+`score.html` と `ios/` を触る前に [`.claude/rules/score-html.md`](.claude/rules/score-html.md) を読む（フォント4種・演出・システムボタンの配置は変更禁止）。
 
 ### 5. file:// 制限
 - `fetch('parts.csv')` はローカルの `file://` では動作しない
@@ -404,115 +369,7 @@
 
 ## score.html 固有仕様
 
-OBS用HUDディスプレイ（**受信専用**・Ver.34）。管理アプリから PeerJS で制御される。
-
-### 状態の復元
-
-- `localStorage` キー: `tbh_score_match_state`（大会アプリのキーとは完全に別系統）
-- 保存内容: スコア・試合数・選手名・勝利ポイントモード・ベイブレード名等
-- `saveMatchState()` が各操作時に保存、`restoreMatchState()` が起動時に復元
-- **保存から3時間（`MATCH_STATE_MAX_AGE_MS`）を超えた場合は復元せず破棄する**
-  → 翌週の大会で OBS を起動したときに前回大会のスコアが表示される事故を防ぐため
-- 復元が実行された場合のみ画面に通知を出す
-
-### UNDO
-
-- `undoStack` にスナップショットを積み、直近 `UNDO_LIMIT`（20件）まで巻き戻せる
-- `pushUndoSnapshot()` で保存、`undoLastAction()` で復元
-- ボタンは画面右下（stats と winpoint の間）に配置
-- `undoStack` は localStorage に保存しない（メモリ内のみ・リロードで消える）
-
-### リプレイ
-
-- `MediaRecorder` の**リングバッファ方式**。`recorderChunks` に蓄積し、
-  `pruneRecorderChunks()` が `REPLAY_BUFFER_MS`（60秒）を超えた古いチャンクを捨てる
-- 旧実装（`stop()` / `start()` を定期的に繰り返す方式）には戻さないこと。
-  iOS Safari の MediaRecorder は `stop()` 完了（`onstop`）後でないと Blob が生成できず、
-  周期的な停止・再開はフレーム落ちと取りこぼしの原因になる
-- 上記はブラウザ版の仕組み。**iOSアプリ（BeyHUD）内ではリプレイをネイティブが担当する**（下記「iOSアプリ連携」参照）
-
-### カメラ映像の拡大・位置（`applyTransforms()`）
-
-- 2本指ピンチで拡大（1〜5倍）、1本指ドラッグで移動、「180」ボタンで180°回転。値は `tbh_cam_*` に保存され、再起動後も引き継ぐ。リプレイ映像も同じ値を使う（iOS アプリではネイティブのカメラ・リプレイ層にも `transform` で反映）
-- **移動は「拡大している分」だけに制限する**（等倍なら動かない）。起動時・`resize` 時にも補正し、保存済みのずれた値を画面内へ戻す
-  - 理由: 制限がなかったため、2026-11 に実機で映像が下方向に約408pxずれて丸ごと画面外に出て、カメラが動いていないように見えた（ずれは保存されるので再起動しても直らなかった）
-- **RL（画面上の RL ボタン・リモートの `SYS_RELOAD`）**（`reloadWithCameraReset()`）: 拡大を等倍・位置を中央に戻して保存してから再読み込みする。180°回転は設置の向きなので残す
-  - 遠隔の RL でも画角が初期状態に戻るので、試合中に使うと合わせておいた拡大・位置はリセットされる
-- テンキー「*」は**再読み込みのみ**（画角は戻さない）
-
-### 勝敗表示（WINNER）の配置（`finishGame()` → `positionWinDisplay()`）
-
-- **WINNER の帯は、左右の点数の間・点数と同じ段に収める**（「2 WINNER ○○ 4」の1段）。表示のたびに点数・選手名欄・「BATTLE 1」表示の位置を測り、帯の位置（`--win-top` / `--win-left`）と縮小率（`--win-scale`）を決める
-  - 帯の上端は選手名欄・BATTLE 表示より下。点数の間に収めると 0.6 倍未満になる場合だけ、点数の下に出す
-  - **点数の下（画面下）は試合後コメント（`MATCH_COMMENT` → `#match-comment-box`、帯より手前に重なる）の場所として空けておくこと。** 帯を点数の下へ動かすと、コメントで勝者名が隠れる
-  - 理由: 以前は画面上から38%の固定位置で、横画面では点数の数字に重なり勝敗が読み取りにくかった（2026-11）
-- 文字サイズ・金色のグラデーション・`win-gold-pulse`・出現アニメーションは変えていない（縮小は帯全体にかける）
-- 確認時は実機の左右の安全領域（iPhone 横向きで約62px。点数が内側に寄る）と、プロモード・長い選手名・複数行コメントを再現すること
-
-### 表示モード
-
-- `body.pro-mode`: システムボタン全非表示（配信用クリーンモード・`SYS_PRO` でリモート切替）
-- `body.green-mode`: クロマキー背景
-- `body.hud-hidden`: HUD全体を非表示
-
-### 複数接続
-
-- `peer.on('connection')` は単一接続ではなく `activeConns` 配列で複数のPeerJS接続を同時に保持する（上限4本、5本目で最古を切断）
-- 新しい接続が来ても既存接続は切断しない（親機とサブ機を同時接続するため）
-- 接続ステータス（`#link-dot` の `connected` クラス）は「1本以上openなら点灯」
-- `broadcastToConns(msg)` は将来の全接続一斉送信用ヘルパー（現状未使用）
-- 既存の `data.type` ハンドラ群は無変更
-
-### iOSアプリ連携（BeyHUD）
-
-`ios/BeyHUD.xcodeproj` は score.html を包む iOS アプリ。**カメラ表示の滑らかさ向上とリプレイ安定化**が目的。
-ネイティブ（Swift/AVFoundation）のカメラ層の上に、透過させた WKWebView で score.html を重ねる構成。
-
-| 層（下→上） | 担当 |
-|---|---|
-| `CameraPreviewView` | 背面広角カメラ。60/120/240fps（1080p優先）。**起動時は毎回 60fps**（前回の選択は引き継がない。HDMI 出力が実質 60Hz のため、ふだんは 60fps で負荷・発熱を抑える。2026-12-05 に 120fps から変更）。120/240fps は「60」ボタンで切り替える（リプレイを高 fps のスローで見せたいとき）。実機 iPhone で 240fps 安定を確認済 |
-| `ReplayPlayerView` | リプレイ再生（AVPlayer）。リプレイ中のみ表示 |
-| WKWebView | score.html（HUD・PeerJS・スコア処理は従来通り） |
-
-- **score.html の原本はリポジトリ直下の1つだけ。** ビルド時の Run Script（本体は `ios/bundle_web.sh`）が `score.html`・`maintitle_white.png`・`torabo_logo.png`・`font/DSEG7Classic-BoldItalic.ttf`・`ios/mirror.html` をアプリに同梱する。score.html を直したらアプリを再ビルドするだけで反映される
-- **アプリに入る score.html のコピーだけ、CDN 読み込みを書き換える**（`bundle_web.sh`）。PeerJS / qrcodejs は同梱ファイル（`ios/vendor/`）から読み、Google Fonts は描画を止めない読み込み（`media="print" onload`）にする。ブラウザ版の score.html は CDN のまま
-  - 理由: `<head>` の CDN 読み込みは描画を止めるため、会場 Wi-Fi が「つながっているがネットに出られない」状態だと **HUD が出ないまま固まり、タスクキルしても回線が戻るまで直らない**（2026-10-18・10-24 に実機で発生）
-  - **score.html の CDN の URL・バージョンを変えたら、`ios/vendor/` のファイルと `bundle_web.sh` も合わせて更新すること。** 置換できないとビルドがエラーで止まる（気づかずに CDN 読み込みへ戻るのを防ぐ）
-  - PeerJS の接続（シグナリング）自体はネット必須。回線が不安定な会場ではテザリングを使う
-- score.html 側は `window.webkit.messageHandlers.beyNative` の有無で判定（`const NATIVE`）。**ブラウザでは `NATIVE = null` で全分岐が無効になり、従来動作のまま**
-- アプリ内では `<html class="native-cam">` が付き、背景と `#camera-bg` を透過・非表示にする
-- リプレイ: `ReplayRecorder` が約2秒ごとの完結した HEVC mp4 を書き続け、直近60秒を保持（録画を止めずにリプレイを生成）。score.html の `replayVideo` はアプリ内だけ `createNativeReplayVideo()` の代役オブジェクトに差し替わり、`<video>` と同じプロパティ/メソッドでネイティブ再生を操作する。**既存の REPLAY_* 処理は代役経由でそのまま動くため、`replayVideo` の使い方を変える場合は代役側も合わせること**
-- コマ送りはアプリ内では撮影fpsの1コマ単位（240fpsなら1/240秒）。ブラウザ版は1/60秒
-- 音声は扱わない（iOS 標準の画面収録のマイク録音と競合させないため）。**動画撮影はアプリに搭載せず、iOS 標準の画面収録を使う方針**
-- **HDMI（外部ディスプレイ）は専用画面**（`ExternalDisplay.swift`・`ios/mirror.html`）。iOS 標準のミラーリングではなく、16:9 のステージにカメラ・リプレイ・HUD を重ねて出す
-  - 接続中はスマホ側も 16:9 に収め（左右に黒帯）、レイアウトを HDMI と一致させる。iOS 標準の画面収録で録れるのはスマホ側なので、録画にも同じ HUD が入る
-  - HDMI 側の HUD は score.html を動かさず、スマホ側 score.html の DOM の変化を複製して表示する（`MirrorScripts.swift` の送信側 → `mirror.html`）。PeerJS などのロジックはスマホ側にだけある
-  - HDMI 側のカメラ映像はカメラのフレームを直接表示する（プレビューレイヤーを2枚つなぐとスマホ側が真っ黒になるため）
-  - 外部出力は実質 60Hz 上限。高 fps の効果は主にリプレイのスロー
-- 発熱・カメラのシステム圧力が高いと自動で fps を制限する（serious で 120fps まで。下がれば解除）。診断ログには、実際に fps が下がるときだけ記録する
-- **画面収録の見張り**（`RecordingMonitor.swift`）: iOS 標準の画面収録が動いているかを見る。BeyHUD は全画面でステータスバーが出ず、録画中の赤い表示が見えないため
-  - 録画中は **HDMI 側にだけ「● REC」**（右上・点滅）を出す。iPhone 側に出すと録画に映り込むので出さない
-  - 録画が途中で止まったら、**iPhone と HDMI の両方に警告**「● 画面収録が止まりました」を出す（止まった後なので録画には入らない）。iPhone 側はタップで閉じる。録画を再開しても消える
-  - 判定は `UIScreen.isCaptured` を使う。`sceneCaptureState` はアプリが後ろ（コントロールセンター等）にいる間は更新されず「収録中」のまま残るため（2026-12-05 実機で確認）。HDMI 接続中だけは `isCaptured` が画面の複製でも true になりうるため `sceneCaptureState` で判定する（HDMI 接続中の挙動は未確認）
-  - 理由: 2026-11-21 の大会で、据え付けのとき本体を握り直した瞬間（画面ロックと思われる）に録画が止まり、3分で切れていたことに気付けなかった
-  - BeyHUD は画面端の操作を一度目は受け流す（`preferredScreenEdgesDeferringSystemGestures = .all`）。アプリ内でコントロールセンターを開くには、右上の角から下へ**2回**スワイプする。アプリから画面収録を止める手段は iOS に無い
-- **固まり対策**（`HUDViewController.swift`）: score.html の描画プロセスが落ちたら再読み込み／JS が12秒応答しなければ再読み込み／本文の準備完了（`domReady`）が15秒来なければ診断ログに記録。固まり監視と HDMI 複製は、ページ全体の読み込み完了（Web フォント待ちで来ないことがある）ではなく `domReady` で始める
-- **診断ログ**（`Diagnostics.swift`）: アプリの Documents/`diagnostics.log`（約400KB）。起動・切替・メモリ・発熱・カメラ中断・固まり・前回の突然終了・MetricKit 診断・カメラの fps・画面収録の開始/停止（録画の長さ）・HDMI のつなぎ/外しを記録する。取り出し方は iPhone の「ファイル」→ このiPhone内 → BeyHUD、または Mac から次で取得:
-  `xcrun devicectl device copy from --device <UDID> --domain-type appDataContainer --domain-identifier com.yamizaki.beyhud --source Documents/diagnostics.log --destination ./diagnostics.log`（iPhone のロック解除が必要）
-- JS ↔ Swift ブリッジ（PeerJS の `type` とは別系統）:
-
-| 方向 | 名前 | 用途 |
-|---|---|---|
-| JS→Swift | `cameraStart` / `cameraCycle` | カメラ起動 / 60→120→240fps 切替（「60」ボタン） |
-| JS→Swift | `transform` | 180°回転・ピンチ拡大・移動・リプレイ2xズーム（`rot`/`scale`/`tx`/`ty`/`rscale`/`ox`/`oy`） |
-| JS→Swift | `replayStart` / `replayStop` / `replayPlay` / `replayPause` / `replayRate` / `replaySeek` / `replayStep` / `replayFlush` | リプレイ操作 |
-| Swift→JS | `onNativeCamera` / `onNativeCameraFps` | カメラ状態・実測fps（FPSデバッグ表示） |
-| Swift→JS | `onNativeReplay` | リプレイ状態（`t`/`dur`/`paused`/`rate`、失敗時 `error`） |
-| アプリ側 | `domReady` | 本文の準備完了の通知（アプリが差し込むスクリプトから送る。score.html 側のコードではない） |
-| アプリ側 | `beyMirror` | HDMI 複製用の DOM 変化（`MirrorScripts.swift` の差し込みスクリプトから送る） |
-
-- ビルド: Xcode で `ios/BeyHUD.xcodeproj` を開き、Signing の Team に Apple ID を設定して実機へ ▶（Simulator にはカメラがないためカメラ・リプレイは実機で確認する）
-- 無料の Apple ID で署名したアプリは **7日で起動できなくなる**。大会の直前に Xcode から ▶ で入れ直しておく（コマンドラインの xcodebuild ではプロファイルを更新できないことがある）
+→ [`.claude/rules/score-html.md`](.claude/rules/score-html.md)（iOSアプリ連携を含む。`score.html`・`ios/` を開くと自動で読み込まれる）
 
 ---
 
@@ -534,145 +391,7 @@ OBS用HUDディスプレイ（**受信専用**・Ver.34）。管理アプリか�
 
 ## tournament_de.html 固有仕様
 
-`tournament.html` をフォークした**ダブルエリミネーション専用**アプリ。参加者管理・4色ブロック抽選・ベイ登録・PeerJS連携のシェルは `tournament.html` と共通。トーナメント進行ロジックのみ差し替え。
-
-### 大会形式
-
-- **トポロジー**: start.gg / Challonge 系の標準DE（プール合流型ではない）
-- **ブラケット構成**: `winnersBracket`（WB）+ `losersBracket`（LB）+ `grandFinal` + `grandFinalReset`（条件付き）+ `lbThirdPlace`
-- **人数**: 任意人数 + BYE（`P = 2^⌈log₂N⌉` にパディング）
-- **2人大会**: LB/GF なし。WB 1試合で決着（特例）
-
-### 抽選 → シード
-
-- 大会前の **4色ブロック抽選**（ルーレット演出・`getFairPositions`）は `tournament.html` と同一
-- `startTournament()` 時に `blockData` をポジション順（A-1, B-1, C-1, D-1, A-2, …）でフラット化
-- 標準トーナメントシード配置（1 vs P, 2 vs P-1 …）で WB 初戦を生成
-
-### グランドファイナル・順位
-
-| 順位 | 決定方法 |
-|---|---|
-| 1位 | GF（または GF リセット戦）勝者 |
-| 2位 | GF 敗者 |
-| 3位 | `lbThirdPlace` 勝者（LB内・8人以上で LB 準決勝相当の敗者同士） |
-| 4位 | `lbThirdPlace` 敗者 |
-
-- **ブレケットリセット**: GF で LB 側（p2）が勝利 → `grandFinalReset` を生成。リセット戦の勝者が大会優勝
-- **大会終了条件**: `isTournamentFinished()` — GF（+リセット戦）確定 かつ 3位決定戦確定（8人以上時）
-
-### 主要関数・Google Sheets スキーマ
-
-詳細 → [`REFERENCE.md`](REFERENCE.md)
-
-### 名簿の関係性データ（📋 名簿 O〜T列）
-
-`loadRosterRelations()` が Sheets REST API（`SHEET_ID_H2H` / `'📋 名簿'!A3:T`）で取得し
-`_rosterRelMap` にキャッシュ。`getRelation(nameA, nameB)` が関係を1つだけ返す。
-
-| 列 | 項目 | 用途 |
-|---|---|---|
-| O | 親 | 親子判定（カンマ区切り・複数可） |
-| P | 子 | 親子判定（O列と相互参照） |
-| Q | 夫婦 | 夫婦判定 |
-| R | サークル | 同門 / サークル対抗判定 |
-| S | 属性 | 属性一致判定（例: 格ゲーマー） |
-| T | 女性 | フラグ `1`。**「母子」の呼称判定にのみ使用**。女性であること自体は出力しない |
-
-- 判定優先順: 夫婦 > 親子 > きょうだい（親が共通） > 同サークル > 属性一致 > サークル対抗
-- **取得失敗・タイムアウト（5秒）時は `null` を返し、関係性なしで通常動作する**（大会当日に止めない）
-- 反映先: ①試合後コメントの枕詞 `buildRelationPrefix()` ②イベントレポート「因縁の一戦」
-  ③次戦予告キャッチコピー `buildNextBattleCatchphrase()`
-- 名簿の O〜Q列は**双方向に入力する**こと（片方向だと判定が漏れる）
-
-### 保存・UI
-
-- `localStorage` キー: **`tbh_tournament_de`**（`tournament.html` の `tbh_tournament` と分離）
-- トーナメントタブ: **WINNERS** / **LOSERS** サブタブ + 下部 **GRAND FINAL** エリア
-- 手動入替: **WT R1 のみ**（`winnersBracket[0]`）
-- TVモード: `buildTvTournamentHtml()` は WB/LB 2カラム + FINAL STAGE
-- CXパーツ参照モーダル: `tournament.html` と同一実装（`#cxChartModal` 直書き。詳細は tournament.html 固有仕様参照）
-
-### ベイ確認写真（Bay Check）
-
-- 撮影: `startBayPhotoCapture()` → `bayPhotoInput`（`capture="environment"`）
-- **カメラ起動（`input.click()`）の直前に必ず `saveState()` を呼ぶこと。**
-  iOS Safari はカメラ起動時に裏のページを破棄することがあり、
-  戻ったときにリロードされて未保存の進行が失われる
-- 保存前に `reportResizePhotoFile(file, 1280)` で**長辺1280px・JPEG品質0.85に圧縮**する
-- `setBayPhotoDataUrlByName()` は成否を boolean で返す。false のときはプレビューを更新しない
-- 一括削除: `execClearAllBayPhotos()`（参加者管理タブの「🗑️ 写真一括削除」）
-  - `listBayPhotoKeys()` が `bayPhoto_` プレフィックスのキーのみを列挙する
-  - `getBayPhotoUsage()` の件数・容量をボタンラベルに常時表示
-  - 大会終了後は「📦 写真ZIP でバックアップ → 🗑️ 一括削除」を推奨運用とする
-- ⚠️ `tournament.html` 側の同機能は圧縮・容量管理・一括削除が未実装（非圧縮の生データURLをそのまま保存）。移植時は要注意
-
-### UNDO（ブラケット操作）
-
-- `deUndoStack` にスナップショットを積み、直近 `DE_UNDO_LIMIT`（15件）まで巻き戻せる
-- 対象: `winnersBracket` / `losersBracket` / `grandFinal` / `grandFinalReset` /
-  `lbThirdPlace` / `gfResetRequired` / `playedPairs`（オブジェクト型）
-- `setWinner()` は同じ勝者の再クリックで解除できるトグル式だが、
-  `clearDeDownstream()` が下流ラウンドの結果を消すため、
-  **R1のミスクリックで準決勝以降が全消滅する**。UNDO はこれを救うためのもの
-- `undoDeLastAction()` は `syncToSheets()` を呼ばない（シート側の巻き戻しは対象外）
-- `deUndoStack` は localStorage に保存しない
-
-### イベントレポート機能
-
-大会終了後、その日の戦績・使用パーツ・記念写真をまとめた**新聞スタイルのPNG画像を2枚**生成する。
-
-- 出力: **1200×1350 × 2枚**（`{大会名}_report_{YYYYMMDD}_p1.png` / `_p2.png`）
-- 起動: `resultsModal` 内の「📰 EVENT REPORT」ボタン → `openReportModal()`
-- 紙面要素: `#report-canvas-1` / `#report-canvas-2`（`position:absolute; left:-9999px` でオフスクリーン保持）
-
-**紙面構成**
-
-| 枚目 | セクション |
-|---|---|
-| 1 | マストヘッド（黒帯＋ロゴ）／大会名帯／見出し記事／FINAL STANDINGS（1〜4位＋使用ベイ）／本日の激闘／記念撮影写真 |
-| 2 | マストヘッド（簡略）／大会名帯／本日のパーツ事情＋決まり手バー／本日の記録／本日のオンリーワン／全参加者最終順位／編集後記 |
-
-**主要関数**
-
-| 関数 | 役割 |
-|---|---|
-| `collectReportData()` | 紙面用データの集約 |
-| `getReportHighlights()` | 「本日の激闘」抽出（フルスコア／大逆転／番狂わせ／完封／XF連発） |
-| `getReportRecords()` | 決まり手別の最多記録・完封勝ち・最長試合 |
-| `getReportOnlyOne()` | 最も他人と被らないパーツ構成の選手 |
-| `getReportAllStandings()` | 5位以下の同順位グループ |
-| `fetchNextEvent()` | 次回大会予定の取得（別スプレッドシート） |
-| `buildReportHtml()` | 紙面2枚の生成。戻り値は `[canvas1, canvas2]` |
-| `reportCapturePng(pageNum)` | html2canvas でPNG化 |
-
-**⚠️ 実装上の必須制約**
-
-- **紙面内で使えないCSS**: `box-shadow` / `text-shadow` / `filter` / `backdrop-filter` /
-  グラデーション / CSS変数 / Tailwind クラス。html2canvas が再現できず紙面が崩れる。
-  紙面はインラインstyleで単色のみを使うこと
-- **`await document.fonts.ready` を必ず挟む**。フォント読み込み前に幅を実測すると、
-  フォールバックフォントの幅で判定してしまい「初回だけレイアウトが崩れる」不具合になる
-- **撮影前に `transform` を解除する**。プレビューは `scale()` で縮小表示しているため、
-  解除せずに撮ると縮小されたPNGが出る
-- 各セクションに **`flex:0 0 auto`** を付ける。付けないとコンテンツ超過時にセクションが
-  押し潰され、`scrollHeight` が1350のままになり**超過を検知できない**
-- ロゴは **`maintitle_white_trim.png`** を使う。元の `maintitle_white.png` は945×945で
-  透明余白が大きく、`height` 指定すると実寸が約半分に見える
-- **紙面は新聞配色（明るい背景）だが、アプリ本体のUIはサイバーダークのまま。**
-  紙面の配色をモーダルやボタンに波及させないこと
-- ロゴが白抜きのため、**マストヘッドのみ黒帯（`#14161a`）**にしている。
-  明るい背景の上にロゴを置かないこと
-
-### 保守方針
-
-- **新規DE機能は `tournament_de.html` に追加**。`tournament.html` に DE モードを統合しない
-- `tournament.html` の共通機能（ベイ登録・PeerJS等）を改修した場合、必要に応じて `tournament_de.html` へ手動同期
-- ブロック戦＋子機連携が必要な場合は `tournament_main.html` を使用（DE 非対応）
-
-### 未実装（バックログ参照）
-
-- LB 落下時の未対戦優先ヒューリスティック（`playedPairs` + インターリーブ）
+→ [`.claude/rules/tournament-de.md`](.claude/rules/tournament-de.md)（`tournament_de.html`・`tournament_de_sub.html` を開くと自動で読み込まれる）
 
 ---
 
