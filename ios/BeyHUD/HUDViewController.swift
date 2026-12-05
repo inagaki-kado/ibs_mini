@@ -13,6 +13,8 @@ final class HUDViewController: UIViewController, WKScriptMessageHandler, WKNavig
     private let stageView = UIView()
     private var externalConnected = false
     private var transform = HUDTransform()
+    /// 録画が途中で止まったときの警告（iPhone 側。「● REC」は録画に映るので出さない）
+    private let recordingOverlay = RecordingOverlayView(showsRecBadge: false, dismissible: true)
 
     override var prefersStatusBarHidden: Bool { true }
     override var prefersHomeIndicatorAutoHidden: Bool { true }
@@ -69,6 +71,17 @@ final class HUDViewController: UIViewController, WKScriptMessageHandler, WKNavig
         webView.isInspectable = true // Mac の Safari「開発」メニューからデバッグ可能にする
         #endif
         stageView.addSubview(webView)
+        stageView.addSubview(recordingOverlay) // HUD より手前
+
+        // iOS 標準の画面収録の開始・停止を見張る（RecordingMonitor）
+        registerForTraitChanges([UITraitSceneCaptureState.self]) { (self: Self, _: UITraitCollection) in
+            self.reportCaptureState()
+        }
+        NotificationCenter.default.addObserver(self, selector: #selector(reportCaptureState),
+                                               name: UIApplication.didBecomeActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(reportCaptureState),
+                                               name: UIScreen.capturedDidChangeNotification, object: nil)
+        reportCaptureState()
 
         camera.onStateChange = { [weak self] state in
             self?.callJS("onNativeCamera", state.json)
@@ -107,6 +120,7 @@ final class HUDViewController: UIViewController, WKScriptMessageHandler, WKNavig
         replay.view.bounds = local
         replay.view.center = previewView.center
         webView.frame = local
+        recordingOverlay.frame = local
         applyCurrentTransform()
         DisplayCoordinator.shared.mainStageChanged(stageView.bounds.size)
     }
@@ -167,6 +181,40 @@ final class HUDViewController: UIViewController, WKScriptMessageHandler, WKNavig
     // MARK: - HDMI（外部ディスプレイ）
 
     /// HDMI 側の画面ができた。スマホ側も 16:9 に収め、カメラ・リプレイを HDMI 側にも映す
+    /// スマホ側が画面収録されているかを RecordingMonitor に渡す。
+    /// 判断には画面の isCaptured を使う（コントロールセンターなどでアプリが後ろにいる間も正しく変わる）。
+    /// シーンの sceneCaptureState は、アプリが後ろにいる間は更新されず「収録中」のまま残るため使わない（2026-12-05 実機で確認）。
+    /// ただし isCaptured は画面を他へ写しているときにも true になるため、HDMI 接続中だけは sceneCaptureState で判断する
+    /// （HDMI 接続中の値の動きは未確認。ログで確かめる）。
+    /// 届いた値は、変わったときだけ診断ログに残す（判定がおかしいときに原因を追えるように）。
+    private var lastCaptureRaw = ""
+    @objc private func reportCaptureState() {
+        let scene = view.window?.windowScene
+        let sceneState = scene?.traitCollection.sceneCaptureState ?? traitCollection.sceneCaptureState
+        let screenCaptured = (scene?.screen ?? UIScreen.main).isCaptured
+        let stateName: String
+        switch sceneState {
+        case .active: stateName = "active"
+        case .inactive: stateName = "inactive"
+        case .unspecified: stateName = "unspecified"
+        @unknown default: stateName = "other(\(sceneState.rawValue))"
+        }
+        let raw = "scene=\(stateName) / screen.isCaptured=\(screenCaptured)" + (externalConnected ? " / HDMI接続中" : "")
+        if raw != lastCaptureRaw {
+            lastCaptureRaw = raw
+            Diagnostics.shared.log("画面収録の状態: \(raw)")
+        }
+        if externalConnected {
+            switch sceneState {
+            case .active: RecordingMonitor.shared.update(captured: true)
+            case .inactive: RecordingMonitor.shared.update(captured: false)
+            default: break // 不明のときは判断しない
+            }
+        } else {
+            RecordingMonitor.shared.update(captured: screenCaptured)
+        }
+    }
+
     func attachExternal(_ ext: ExternalHUDViewController) {
         externalConnected = true
         ext.loadViewIfNeeded()
@@ -176,6 +224,7 @@ final class HUDViewController: UIViewController, WKScriptMessageHandler, WKNavig
         view.layoutIfNeeded()
         ext.relayout()
         if ext.isReady { startMirror() }
+        reportCaptureState()
     }
 
     func detachExternal(_ ext: ExternalHUDViewController) {
@@ -184,6 +233,7 @@ final class HUDViewController: UIViewController, WKScriptMessageHandler, WKNavig
         replay.removeExtraView(ext.replayView)
         webView.evaluateJavaScript("window.__beyMirrorEnable && window.__beyMirrorEnable(false);", completionHandler: nil)
         view.setNeedsLayout()
+        reportCaptureState()
     }
 
     // MARK: - 固まり対策（WebContent の死亡・JS の無応答・メモリ警告）

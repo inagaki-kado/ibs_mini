@@ -122,6 +122,8 @@ final class ExternalHUDViewController: UIViewController, WKNavigationDelegate {
     let replayView = ReplayPlayerView()
     private let stageView = UIView()
     private var webView: WKWebView!
+    /// 録画中の「● REC」と、録画が止まったときの警告（HDMI 側だけ REC を出す。iPhone 側に出すと録画に映るため）
+    private let recordingOverlay = RecordingOverlayView(showsRecBadge: true, dismissible: false)
     private(set) var isReady = false
     private var lastViewportKey = ""
 
@@ -157,6 +159,7 @@ final class ExternalHUDViewController: UIViewController, WKNavigationDelegate {
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.isUserInteractionEnabled = false
         stageView.addSubview(webView)
+        stageView.addSubview(recordingOverlay) // HUD より手前
 
         if let url = Bundle.main.url(forResource: "mirror", withExtension: "html", subdirectory: "web") {
             webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
@@ -180,6 +183,7 @@ final class ExternalHUDViewController: UIViewController, WKNavigationDelegate {
         replayView.bounds = local
         replayView.center = previewView.center
         webView.frame = local
+        recordingOverlay.frame = local
         // HUD は、スマホ側のステージ幅（CSS px）を表示幅に固定し、HDMI の幅に合わせて倍率をかける
         let mainW = DisplayCoordinator.shared.mainStageSize.width
         if isReady, mainW > 0, frame.width > 0 {
@@ -313,10 +317,13 @@ final class ExternalSceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.rootViewController = vc
         window.isHidden = false
         self.window = window
+        let size = windowScene.screen.bounds.size
+        Diagnostics.shared.log("HDMI（外部ディスプレイ）をつなぎました（\(Int(size.width))×\(Int(size.height))）")
         DisplayCoordinator.shared.externalConnected(vc)
     }
 
     func sceneDidDisconnect(_ scene: UIScene) {
+        Diagnostics.shared.log("HDMI（外部ディスプレイ）を外しました")
         if let vc = window?.rootViewController as? ExternalHUDViewController {
             DisplayCoordinator.shared.externalDisconnected(vc)
         }
