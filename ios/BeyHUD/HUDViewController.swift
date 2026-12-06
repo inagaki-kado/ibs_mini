@@ -371,6 +371,10 @@ final class HUDViewController: UIViewController, WKScriptMessageHandler, WKNavig
             replay.step((body["dir"] as? NSNumber)?.intValue ?? 1)
         case "replayFlush":
             camera.recorder.flush()
+            MaterialArchive.shared.logEvent(["ev": "flush"])
+        case "matchEvent":
+            // 素材保存モード用。決まり手ボタン・UNDO を押した時刻を残す（オフなら何もしない）
+            MaterialArchive.shared.logEvent(body)
         default:
             break
         }

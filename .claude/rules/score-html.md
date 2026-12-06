@@ -126,13 +126,20 @@ OBS用HUDディスプレイ（**受信専用**・Ver.34）。管理アプリか�
 - **固まり対策**（`HUDViewController.swift`）: score.html の描画プロセスが落ちたら再読み込み／JS が12秒応答しなければ再読み込み／本文の準備完了（`domReady`）が15秒来なければ診断ログに記録。固まり監視と HDMI 複製は、ページ全体の読み込み完了（Web フォント待ちで来ないことがある）ではなく `domReady` で始める
 - **診断ログ**（`Diagnostics.swift`）: アプリの Documents/`diagnostics.log`（約400KB）。起動・切替・メモリ・発熱・カメラ中断・固まり・前回の突然終了・MetricKit 診断・カメラの fps・画面収録の開始/停止（録画の長さ）・HDMI のつなぎ/外しを記録する。取り出し方は iPhone の「ファイル」→ このiPhone内 → BeyHUD、または Mac から次で取得:
   `xcrun devicectl device copy from --device <UDID> --domain-type appDataContainer --domain-identifier com.yamizaki.beyhud --source Documents/diagnostics.log --destination ./diagnostics.log`（iPhone のロック解除が必要）
+- **素材保存モード**（`MaterialArchive.swift`。フリープレイ台の自動判定を作るための素材集め用）:
+  - オン・オフは iPhone の「設定」→ BeyHUD →「素材を保存」（`Settings.bundle`、UserDefaults キー `materialSave`）。初期値オフ。score.html の画面には操作を置かない
+  - リプレイ用の約2秒の区切り（`ReplayRecorder`）を、捨てる前にハードリンクで `Documents/material/<日時>/seg_*.mp4` に残す。再エンコードしないので撮影・リプレイの負荷は増えない。HUD は乗らない
+  - `segments.csv`（区切りごとの開始・終了）と `events.csv`（決まり手ボタン・UNDO・新しい試合の時刻）は、同じ時計（ホスト時刻の秒）で書く。カメラのフレーム時刻と `CACurrentMediaTime()` は同じ時計
+  - 空き容量が 3GB を切ったら保存を止め、診断ログに記録する。1時間で数GB使うので、素材を集める日だけオンにする
+  - Mac では `_freeplay_proto/join_material.py <フォルダ>` で1本の動画（`material.mp4`）と正解リスト（`gt_material.csv`。UNDO で取り消した決まり手は除く）にまとめる
 - JS ↔ Swift ブリッジ（PeerJS の `type` とは別系統）:
 
 | 方向 | 名前 | 用途 |
 |---|---|---|
 | JS→Swift | `cameraStart` / `cameraCycle` | カメラ起動 / 60→120→240fps 切替（「60」ボタン） |
 | JS→Swift | `transform` | 180°回転・ピンチ拡大・移動・リプレイ2xズーム（`rot`/`scale`/`tx`/`ty`/`rscale`/`ox`/`oy`） |
-| JS→Swift | `replayStart` / `replayStop` / `replayPlay` / `replayPause` / `replayRate` / `replaySeek` / `replayStep` / `replayFlush` | リプレイ操作 |
+| JS→Swift | `replayStart` / `replayStop` / `replayPlay` / `replayPause` / `replayRate` / `replaySeek` / `replayStep` / `replayFlush` | リプレイ操作（`replayFlush` は素材保存モードで「新しい試合」としても記録） |
+| JS→Swift | `matchEvent` | 素材保存モード用の操作の記録。`addScore()` が `{ev:'finish', p, t, pts}`、`undoLastAction()` が `{ev:'undo'}` を送る。オフなら何もしない |
 | Swift→JS | `onNativeCamera` / `onNativeCameraFps` | カメラ状態・実測fps（FPSデバッグ表示） |
 | Swift→JS | `onNativeReplay` | リプレイ状態（`t`/`dur`/`paused`/`rate`、失敗時 `error`） |
 | アプリ側 | `domReady` | 本文の準備完了の通知（アプリが差し込むスクリプトから送る。score.html 側のコードではない） |

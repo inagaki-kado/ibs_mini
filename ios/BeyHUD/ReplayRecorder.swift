@@ -109,6 +109,8 @@ final class ReplayRecorder {
             guard let self else { return }
             self.queue.async {
                 if writer.status == .completed {
+                    // 素材保存モードなら、捨てる前に別の場所へ残す（オフなら何もしない）
+                    MaterialArchive.shared.addSegment(url: writer.outputURL, start: start.seconds, end: end.seconds)
                     self.segments.append(Segment(url: writer.outputURL, start: start, end: end))
                     self.prune()
                 } else {
