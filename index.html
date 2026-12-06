@@ -1937,6 +1937,12 @@
   /* 01 ボタンプレス：押している間だけ少し縮む（transform を使う hover 演出とぶつからないよう scale で） */
   .btn-tonamel:active, .hero-stats-btn:active, .report-lb-btn:active, .history-toggle:active, .nav-toggle:active { scale: 0.97; }
   @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
+
+  /* ─── frontend-design 適用レイヤー：英字ラベルの全大文字・装飾を外し、日本語ナビに合わせる ─── */
+  .nav-links a { text-transform: none; letter-spacing: 0.06em; font-family: 'Noto Sans JP', sans-serif; font-weight: 500; font-size: 0.85rem; }
+  nav.menu-open .nav-links a::before { content: none; }
+  .footer-nav a { text-transform: none; letter-spacing: 0.06em; }
+  .hero-cta, .hero-stats-btn, .stats-jump-title, .sit-banner-cta { font-family: 'Noto Sans JP', sans-serif; font-weight: 700; letter-spacing: 0.06em; text-transform: none; }
 </style>
 </head>
 <body>
@@ -1948,12 +1954,12 @@
   <a class="nav-logo" href="#hero"><img class="nav-logo-img" src="title_white.png" alt="板橋ベイブレード会"></a>
   <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" onclick="toggleNav()"><span class="nav-toggle-bars"><span></span></span>MENU</button>
   <ul class="nav-links" id="nav-links">
-    <li><a href="#about" data-ja="私たちについて">ABOUT</a></li>
-    <li><a href="#information" data-ja="お知らせ">INFO</a></li>
-    <li><a href="#events" data-ja="開催予定">EVENTS</a></li>
-    <li><a href="#rules" data-ja="参加要項">PRECAUTION</a></li>
-    <li><a href="#history" data-ja="開催履歴">HISTORY</a></li>
-    <li><a href="player_stats.html" class="nav-link-accent" data-ja="戦績を検索">BLADERS</a></li>
+    <li><a href="#about" data-ja="私たちについて">板橋会とは</a></li>
+    <li><a href="#information" data-ja="お知らせ">お知らせ</a></li>
+    <li><a href="#events" data-ja="開催予定">開催予定</a></li>
+    <li><a href="#rules" data-ja="参加要項">参加要項</a></li>
+    <li><a href="#history" data-ja="開催履歴">開催履歴</a></li>
+    <li><a href="player_stats.html" class="nav-link-accent" data-ja="戦績を検索">ブレーダー戦績</a></li>
     <li><a href="sit_battleleague.html" style="color:#ff1f3d;" data-ja="合同リーグ戦">S.I.T LEAGUE</a></li>
   </ul>
 </nav>
@@ -1995,10 +2001,10 @@
   <p class="hero-badge">BEYBLADE X EVENT AMBASSADOR PRESENTS</p>
   <img class="hero-main-logo" src="maintitle_white.png" alt="板橋ベイブレード会 MEETUP OF ITABASHI">
   <div class="hero-cta-group">
-    <a class="hero-cta" href="#events">▶ イベントを確認する</a>
+    <a class="hero-cta" href="#events">開催予定を見る</a>
     <a class="hero-stats-btn" href="player_stats.html">
-      📊 BLADER STATS
-      <span class="stats-sub">戦績・BP・ライバルを検索</span>
+      ブレーダー戦績を調べる
+      <span class="stats-sub">名前で検索して、戦績・BP・ライバルを表示</span>
     </a>
   </div>
   <a class="hero-scroll" href="#about" aria-label="下へスクロール">SCROLL<i></i></a>
@@ -2013,7 +2019,7 @@
       <span class="sit-banner-text">新宿・板橋・トラボCUP 合同リーグ戦「<b>S.I.T BattleLeague</b>」開幕</span>
       <p class="sit-banner-sub">生ぬるい交流会は、もう終わりだ。日程・出場ブレーダー・ルールを特設ページで公開中。</p>
     </div>
-    <span class="sit-banner-cta">詳細を見る ▶</span>
+    <span class="sit-banner-cta">特設ページを見る</span>
   </div>
 </a>
 
@@ -2022,7 +2028,6 @@
   <div class="section-inner">
     <div class="about-grid">
       <div class="about-text reveal">
-        <p class="section-label">// ABOUT US</p>
         <h2 class="section-title">板橋ベイブレード会<br>とは？</h2>
         <div class="section-line"></div>
         <p>「<strong>板橋ベイブレード会</strong>」とは、<a href="https://www.takaratomy.co.jp/" target="_blank" rel="noopener" class="link-accent">株式会社タカラトミー</a>公認のイベントアンバサダーである<a href="https://x.com/yamizaki" target="_blank" rel="noopener" class="link-accent">イナッシー</a>（稲垣ヤミー）が主に東京都板橋区で主催する<a href="https://beyblade.takaratomy.co.jp/beyblade-x/" target="_blank" rel="noopener" class="link-accent">BEYBLADE X</a>のイベントです。</p>
@@ -2030,7 +2035,6 @@
       </div>
 
       <div class="reveal">
-        <p class="section-label">// PROMO VIDEO</p>
         <h2 class="section-title section-title-sm">イメージ動画</h2>
         <div class="video-wrap">
           <iframe
@@ -2051,7 +2055,6 @@
 <!-- INFORMATION -->
 <section id="information">
   <div class="section-inner">
-    <p class="section-label reveal">// LATEST NEWS</p>
     <h2 class="section-title reveal">お知らせ</h2>
     <div class="section-line reveal"></div>
     <div id="info-list" class="info-list reveal">
@@ -2067,7 +2070,6 @@
 <!-- EVENT REPORT -->
 <section id="event-report" class="is-hidden">
   <div class="section-inner">
-    <p class="section-label reveal">// EVENT REPORT</p>
     <h2 class="section-title reveal">大会レポート</h2>
     <div class="section-line reveal section-line-yellow"></div>
     <div class="report-event-name reveal" id="report-event-name"></div>
@@ -2078,7 +2080,6 @@
 <!-- EVENTS -->
 <section id="events">
   <div class="section-inner">
-    <p class="section-label">// EVENT SCHEDULE</p>
     <h2 class="section-title">開催予定イベント</h2>
     <div class="section-line"></div>
     <div id="events-container">
@@ -2101,7 +2102,6 @@
 <!-- RULES -->
 <section id="rules">
   <div class="section-inner">
-    <p class="section-label reveal">// PARTICIPATION RULES</p>
     <h2 class="section-title reveal">参加要項・共通ルール</h2>
     <div class="section-line reveal"></div>
     <div class="rules-grid">
@@ -2176,7 +2176,6 @@
 <!-- HISTORY -->
 <section id="history">
   <div class="section-inner">
-    <p class="section-label reveal">// PAST EVENTS</p>
     <h2 class="section-title reveal">開催履歴</h2>
     <div class="section-line reveal section-line-pink"></div>
 
@@ -2198,7 +2197,7 @@
     <!-- BLADER STATS リンクボタン -->
     <a href="player_stats.html" class="reveal stats-jump-link">
       <div>
-        <div class="stats-jump-title">📊 BLADER STATS</div>
+        <div class="stats-jump-title">ブレーダー戦績を調べる</div>
         <div class="stats-jump-sub">ブレーダー戦績・BP・ライバルを検索</div>
       </div>
       <div class="stats-jump-view">VIEW →</div>
@@ -2231,11 +2230,11 @@
 <footer>
   <img class="footer-logo-img" src="maintitle_white.png" alt="板橋ベイブレード会 MEETUP OF ITABASHI">
   <ul class="footer-nav">
-    <li><a href="#about">ABOUT</a></li>
-    <li><a href="#events">EVENTS</a></li>
-    <li><a href="#rules">PRECAUTION</a></li>
-    <li><a href="#history">HISTORY</a></li>
-    <li><a href="player_stats.html">BLADER STATS</a></li>
+    <li><a href="#about">板橋会とは</a></li>
+    <li><a href="#events">開催予定</a></li>
+    <li><a href="#rules">参加要項</a></li>
+    <li><a href="#history">開催履歴</a></li>
+    <li><a href="player_stats.html">ブレーダー戦績</a></li>
     <li><a href="sit_battleleague.html">S.I.T LEAGUE</a></li>
   </ul>
   <div class="footer-sub">Powered by Inagaki"INASSY"Yammy</div>
@@ -2442,7 +2441,7 @@ async function loadEvents() {
     const dataRows = rows.slice(1).filter(r => (r[COL.status] || '').trim() === '公開');
 
     if (dataRows.length === 0) {
-      container.innerHTML = `<div class="empty-state">📭 現在予定されているイベントはありません。<br>SNSで最新情報をチェックしてください！</div>`;
+      container.innerHTML = `<div class="empty-state">次回の開催日は未定です。<br>決まり次第、SNSで告知します。</div>`;
       return;
     }
 
