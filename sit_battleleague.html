@@ -454,6 +454,9 @@ footer{border-top:1px solid var(--line);padding-block:32px;background:var(--ink)
 }
 @media (max-width:1024px){ .rules{background-attachment:scroll;} }
 :focus-visible{outline:2px solid var(--blood);outline-offset:3px;}
+
+/* --- frontend-design 適用レイヤー：日本語に置き換えたラベルの書体と字間 --- */
+.links a, .reserve-label, .result-head .done, .hero-next b, .badge{font-family:var(--jp);letter-spacing:.06em;}
 </style>
 </head>
 <body>
@@ -480,14 +483,13 @@ footer{border-top:1px solid var(--line);padding-block:32px;background:var(--ink)
       <a class="btn ghost" href="#schedule">抗争の日程を見る</a>
     </div>
   </div>
-  <p class="hero-next"><b>NEXT</b><span>1月（日程調整中）トラボホーム ／ 迎撃：トラボCUP vs 襲撃：新宿ベイ会</span></p>
+  <p class="hero-next"><b>次戦</b><span>1月（日程調整中）トラボホーム ／ 迎撃：トラボCUP vs 襲撃：新宿ベイ会</span></p>
 </header>
 <div class="cut"></div>
 
 <!-- ========== INTRODUCTION ========== -->
 <section class="sec intro" id="intro">
   <div class="wrap">
-    <p class="eyebrow rv">01 — Concept</p>
     <h2 class="sec-h rv">生ぬるい交流会は、もう終わりだ</h2>
 
     <div class="intro-grid">
@@ -502,7 +504,7 @@ footer{border-top:1px solid var(--line);padding-block:32px;background:var(--ink)
     </div>
 
     <div class="trophy rv">
-      <h3><small>THE INHERITED TROPHY</small>継承トロフィー</h3>
+      <h3>継承トロフィー</h3>
       <p>最終決戦の勝者に与えられるのは、個人ではなく<strong>チームに授与される</strong>オンリーワンのトロフィー。王者はチーム名とメンバー名を<strong>自らの手で書き込む</strong>。そしてトロフィーは次シーズンの開催時に返還され、新たな王者へ引き継がれる。回を重ねるごとに、歴代の名前が並んでいく。言い訳は無用。ストリートに己の生きた証を刻み込め。</p>
     </div>
   </div>
@@ -511,7 +513,6 @@ footer{border-top:1px solid var(--line);padding-block:32px;background:var(--ink)
 <!-- ========== TEAMS ========== -->
 <section class="sec teams-sec" id="teams">
   <div class="wrap">
-    <p class="eyebrow rv">02 — Teams</p>
     <h2 class="sec-h rv">三つの勢力</h2>
 
     <div class="teams">
@@ -524,23 +525,23 @@ footer{border-top:1px solid var(--line);padding-block:32px;background:var(--ink)
         <ul class="members">
           <li>
             <span class="bn"><img class="avatar" src="avatars/shainii.webp" alt="しゃい兄ぃ" width="34" height="34" loading="lazy"><a href="https://x.com/Shiny_ny_15" target="_blank" rel="noopener">しゃい兄ぃ</a></span>
-            <span class="links"><a href="https://itabashibayblade.pages.dev/player_stats?player=しゃい兄ぃ" target="_blank" rel="noopener">STATS</a></span>
+            <span class="links"><a href="https://itabashibayblade.pages.dev/player_stats?player=しゃい兄ぃ" target="_blank" rel="noopener">戦績</a></span>
           </li>
           <li>
             <span class="bn"><img class="avatar" src="avatars/mabo.webp" alt="まぼちゃん" width="34" height="34" loading="lazy"><a href="https://x.com/ohamutyan" target="_blank" rel="noopener">まぼちゃん</a></span>
-            <span class="links"><a href="https://itabashibayblade.pages.dev/player_stats?player=まぼ" target="_blank" rel="noopener">STATS</a></span>
+            <span class="links"><a href="https://itabashibayblade.pages.dev/player_stats?player=まぼ" target="_blank" rel="noopener">戦績</a></span>
           </li>
           <li>
             <span class="bn"><img class="avatar" src="avatars/tokyomon.webp" alt="トキョモン" width="34" height="34" loading="lazy"><a href="https://x.com/ga_____kun" target="_blank" rel="noopener">トキョモン</a></span>
-            <span class="links"><a href="https://itabashibayblade.pages.dev/player_stats?player=ガク" target="_blank" rel="noopener">STATS</a></span>
+            <span class="links"><a href="https://itabashibayblade.pages.dev/player_stats?player=ガク" target="_blank" rel="noopener">戦績</a></span>
           </li>
           <li>
             <span class="bn"><img class="avatar" src="avatars/jin.webp" alt="ジンちゃん" width="34" height="34" loading="lazy"><a href="https://x.com/JING_EDGE" target="_blank" rel="noopener">ジンちゃん</a></span>
-            <span class="links"><a href="https://itabashibayblade.pages.dev/player_stats?player=ジン" target="_blank" rel="noopener">STATS</a></span>
+            <span class="links"><a href="https://itabashibayblade.pages.dev/player_stats?player=ジン" target="_blank" rel="noopener">戦績</a></span>
           </li>
           <li>
             <span class="bn"><img class="avatar" src="avatars/toi.webp" alt="トイちゃん" width="34" height="34" loading="lazy"><a href="https://x.com/toi_bey" target="_blank" rel="noopener">トイちゃん</a></span>
-            <span class="links"><a href="https://itabashibayblade.pages.dev/player_stats?player=トイ" target="_blank" rel="noopener">STATS</a></span>
+            <span class="links"><a href="https://itabashibayblade.pages.dev/player_stats?player=トイ" target="_blank" rel="noopener">戦績</a></span>
           </li>
         </ul>
       </article>
@@ -553,42 +554,42 @@ footer{border-top:1px solid var(--line);padding-block:32px;background:var(--ink)
         <ul class="members">
           <li>
             <span class="bn"><img class="avatar" src="avatars/suga.webp" alt="すが" width="34" height="34" loading="lazy">すが</span>
-            <span class="links"><a href="https://itabashibayblade.pages.dev/player_stats?player=すが" target="_blank" rel="noopener">STATS</a></span>
+            <span class="links"><a href="https://itabashibayblade.pages.dev/player_stats?player=すが" target="_blank" rel="noopener">戦績</a></span>
           </li>
           <li>
             <span class="bn"><img class="avatar" src="avatars/awa.webp" alt="あわ" width="34" height="34" loading="lazy">あわ</span>
-            <span class="links"><a href="https://itabashibayblade.pages.dev/player_stats?player=あわ" target="_blank" rel="noopener">STATS</a></span>
+            <span class="links"><a href="https://itabashibayblade.pages.dev/player_stats?player=あわ" target="_blank" rel="noopener">戦績</a></span>
           </li>
           <li>
             <span class="bn"><img class="avatar" src="avatars/kainuma.webp" alt="カイヌマ" width="34" height="34" loading="lazy"><a href="https://x.com/tkintheglobe" target="_blank" rel="noopener">カイヌマ</a></span>
-            <span class="links"><a href="https://itabashibayblade.pages.dev/player_stats?player=カイヌマ" target="_blank" rel="noopener">STATS</a></span>
+            <span class="links"><a href="https://itabashibayblade.pages.dev/player_stats?player=カイヌマ" target="_blank" rel="noopener">戦績</a></span>
           </li>
           <li>
             <span class="bn"><img class="avatar" src="avatars/ribekichi.webp" alt="りべきち" width="34" height="34" loading="lazy"><a href="https://x.com/libekichi" target="_blank" rel="noopener">りべきち</a></span>
-            <span class="links"><a href="https://itabashibayblade.pages.dev/player_stats?player=りべきち" target="_blank" rel="noopener">STATS</a></span>
+            <span class="links"><a href="https://itabashibayblade.pages.dev/player_stats?player=りべきち" target="_blank" rel="noopener">戦績</a></span>
           </li>
           <li>
             <span class="bn"><img class="avatar" src="avatars/doriden.webp" alt="どりでん" width="34" height="34" loading="lazy"><a href="https://x.com/dorixiao" target="_blank" rel="noopener">どりでん</a></span>
-            <span class="links"><a href="https://itabashibayblade.pages.dev/player_stats?player=どりでん" target="_blank" rel="noopener">STATS</a></span>
+            <span class="links"><a href="https://itabashibayblade.pages.dev/player_stats?player=どりでん" target="_blank" rel="noopener">戦績</a></span>
           </li>
         </ul>
-        <p class="reserve-label">RESERVE</p>
+        <p class="reserve-label">補欠</p>
         <ul class="members">
           <li>
             <span class="bn"><img class="avatar" src="avatars/rico.webp" alt="鈴虎(Rico)" width="34" height="34" loading="lazy"><a href="https://x.com/Nasca_Korere" target="_blank" rel="noopener">鈴虎(Rico)</a></span>
-            <span class="links"><a href="https://itabashibayblade.pages.dev/player_stats?player=鈴虎" target="_blank" rel="noopener">STATS</a></span>
+            <span class="links"><a href="https://itabashibayblade.pages.dev/player_stats?player=鈴虎" target="_blank" rel="noopener">戦績</a></span>
           </li>
           <li>
             <span class="bn"><img class="avatar" src="avatars/ab10.webp" alt="AB10" width="34" height="34" loading="lazy"><a href="https://x.com/AB10os" target="_blank" rel="noopener">AB10</a></span>
-            <span class="links"><a href="https://itabashibayblade.pages.dev/player_stats?player=AB10" target="_blank" rel="noopener">STATS</a></span>
+            <span class="links"><a href="https://itabashibayblade.pages.dev/player_stats?player=AB10" target="_blank" rel="noopener">戦績</a></span>
           </li>
           <li>
             <span class="bn"><img class="avatar" src="avatars/karaage.webp" alt="からあげ爆弾" width="34" height="34" loading="lazy"><a href="https://x.com/minase9999" target="_blank" rel="noopener">からあげ爆弾</a></span>
-            <span class="links"><a href="https://itabashibayblade.pages.dev/player_stats?player=からあげ爆弾" target="_blank" rel="noopener">STATS</a></span>
+            <span class="links"><a href="https://itabashibayblade.pages.dev/player_stats?player=からあげ爆弾" target="_blank" rel="noopener">戦績</a></span>
           </li>
           <li>
             <span class="bn"><img class="avatar" src="avatars/inassy.webp" alt="イナッシー" width="34" height="34" loading="lazy"><a href="https://x.com/yamizaki" target="_blank" rel="noopener">イナッシー</a></span>
-            <span class="links"><a href="https://itabashibayblade.pages.dev/player_stats?player=イナッシー" target="_blank" rel="noopener">STATS</a></span>
+            <span class="links"><a href="https://itabashibayblade.pages.dev/player_stats?player=イナッシー" target="_blank" rel="noopener">戦績</a></span>
           </li>
         </ul>
       </article>
@@ -602,36 +603,36 @@ footer{border-top:1px solid var(--line);padding-block:32px;background:var(--ink)
           <li>
             <span class="bn"><img class="avatar" src="avatars/ayawo.webp" alt="アヤヲ" width="34" height="34" loading="lazy"><a href="https://x.com/AyawO_tcg" target="_blank" rel="noopener">アヤヲ</a></span>
             <span class="links">
-              <a href="https://itabashibayblade.pages.dev/player_stats?player=アヤヲ" target="_blank" rel="noopener">STATS</a>
-              <a href="https://x.com/legevi_bey_fes/status/2070350906185634207" target="_blank" rel="noopener">INTERVIEW</a>
+              <a href="https://itabashibayblade.pages.dev/player_stats?player=アヤヲ" target="_blank" rel="noopener">戦績</a>
+              <a href="https://x.com/legevi_bey_fes/status/2070350906185634207" target="_blank" rel="noopener">インタビュー</a>
             </span>
           </li>
           <li>
             <span class="bn"><img class="avatar" src="avatars/edono.webp" alt="エドノ" width="34" height="34" loading="lazy"><a href="https://x.com/Edono_Zebra" target="_blank" rel="noopener">エドノ</a></span>
             <span class="links">
-              <a href="https://itabashibayblade.pages.dev/player_stats?player=エドノ" target="_blank" rel="noopener">STATS</a>
-              <a href="https://x.com/legevi_bey_fes/status/2074790165349089551" target="_blank" rel="noopener">INTERVIEW</a>
+              <a href="https://itabashibayblade.pages.dev/player_stats?player=エドノ" target="_blank" rel="noopener">戦績</a>
+              <a href="https://x.com/legevi_bey_fes/status/2074790165349089551" target="_blank" rel="noopener">インタビュー</a>
             </span>
           </li>
           <li>
             <span class="bn"><img class="avatar" src="avatars/jawa.webp" alt="じゃわ" width="34" height="34" loading="lazy"><a href="https://x.com/J_C_Akira" target="_blank" rel="noopener">じゃわ</a></span>
             <span class="links">
-              <a href="https://itabashibayblade.pages.dev/player_stats?player=じゃわ" target="_blank" rel="noopener">STATS</a>
-              <a href="https://x.com/legevi_bey_fes/status/2070730853832098198" target="_blank" rel="noopener">INTERVIEW</a>
+              <a href="https://itabashibayblade.pages.dev/player_stats?player=じゃわ" target="_blank" rel="noopener">戦績</a>
+              <a href="https://x.com/legevi_bey_fes/status/2070730853832098198" target="_blank" rel="noopener">インタビュー</a>
             </span>
           </li>
           <li>
             <span class="bn"><img class="avatar" src="avatars/torabo.webp" alt="トラボ" width="34" height="34" loading="lazy"><a href="https://x.com/trassssshbox" target="_blank" rel="noopener">トラボ</a></span>
             <span class="links">
-              <a href="https://itabashibayblade.pages.dev/player_stats?player=トラボ" target="_blank" rel="noopener">STATS</a>
-              <a href="https://x.com/legevi_bey_fes/status/2075098931437158806" target="_blank" rel="noopener">INTERVIEW</a>
+              <a href="https://itabashibayblade.pages.dev/player_stats?player=トラボ" target="_blank" rel="noopener">戦績</a>
+              <a href="https://x.com/legevi_bey_fes/status/2075098931437158806" target="_blank" rel="noopener">インタビュー</a>
             </span>
           </li>
           <li>
             <span class="bn"><img class="avatar" src="avatars/nagata.webp" alt="ながた" width="34" height="34" loading="lazy"><a href="https://x.com/ngyk_sundawn" target="_blank" rel="noopener">ながた</a></span>
             <span class="links">
-              <a href="https://itabashibayblade.pages.dev/player_stats?player=ながたマサキ" target="_blank" rel="noopener">STATS</a>
-              <a href="https://x.com/legevi_bey_fes/status/2069976158394056862" target="_blank" rel="noopener">INTERVIEW</a>
+              <a href="https://itabashibayblade.pages.dev/player_stats?player=ながたマサキ" target="_blank" rel="noopener">戦績</a>
+              <a href="https://x.com/legevi_bey_fes/status/2069976158394056862" target="_blank" rel="noopener">インタビュー</a>
             </span>
           </li>
         </ul>
@@ -645,7 +646,6 @@ footer{border-top:1px solid var(--line);padding-block:32px;background:var(--ink)
 <!-- ========== RULES ========== -->
 <section class="sec rules" id="rules">
   <div class="wrap">
-    <p class="eyebrow rv">03 — Rules</p>
     <h2 class="sec-h rv">ストリートの掟</h2>
 
     <p class="oath rv">闘うからには、絶対の掟がある。これを破る者に戦う資格はない。</p>
@@ -701,7 +701,6 @@ footer{border-top:1px solid var(--line);padding-block:32px;background:var(--ink)
 <!-- ========== SCHEDULE ========== -->
 <section class="sec schedule" id="schedule">
   <div class="wrap">
-    <p class="eyebrow rv">04 — Schedule</p>
     <h2 class="sec-h rv">抗争のタイムライン</h2>
 
     <p class="oath rv">戦いの舞台はセッティングされた。いつ、どこで血の雨が降るか、見逃すな。</p>
@@ -713,7 +712,7 @@ footer{border-top:1px solid var(--line);padding-block:32px;background:var(--ink)
         <div class="match">迎撃：新宿ベイ会 <em>vs 襲撃：トラボCUP</em></div>
         <div class="venue">CURE（新宿歌舞伎町）<br>受付 13:00〜 ／ 参加費 500円</div>
         <div class="result">
-          <p class="result-head"><span class="done">RESULT</span><b class="s-shinjuku">新宿ベイ会</b><span class="team-score">3 - 0</span><b class="s-torabo">トラボCUP</b><span class="win-tag">新宿 WIN</span></p>
+          <p class="result-head"><span class="done">結果</span><b class="s-shinjuku">新宿ベイ会</b><span class="team-score">3 - 0</span><b class="s-torabo">トラボCUP</b><span class="win-tag">新宿 WIN</span></p>
           <ol class="bouts">
             <li><span class="pos">先鋒</span><span class="p p1 win"><img class="avatar av-sm" src="avatars/jin.webp" alt="ジンちゃん" width="26" height="26" loading="lazy"><span class="nm"><a href="https://itabashibayblade.pages.dev/player_stats?player=ジン" target="_blank" rel="noopener">ジンちゃん</a></span></span><span class="sc">4 - 2<button type="button" class="cmt-btn" aria-expanded="false" aria-controls="c1-1" aria-label="先鋒戦の試合後コメントを見る">💬</button></span><span class="p p2"><span class="nm"><a href="https://itabashibayblade.pages.dev/player_stats?player=じゃわ" target="_blank" rel="noopener">じゃわ</a></span><img class="avatar av-sm" src="avatars/jawa.webp" alt="じゃわ" width="26" height="26" loading="lazy"></span><p class="cmt" id="c1-1" hidden><span class="cmt-label">試合後コメント</span>ヘブンズリングM-85Lのオーバーフィニッシュで先制したジンが、シャークスケイル1-60Nrの豪快なXFで4－2と突き放した。敗れたじゃわもワイバーンホバー1-60Bでバーストを奪って意地を見せた。新宿ベイ会が先鋒戦を制した。</p></li>
             <li><span class="pos">次鋒</span><span class="p p1 win"><img class="avatar av-sm" src="avatars/mabo.webp" alt="まぼちゃん" width="26" height="26" loading="lazy"><span class="nm"><a href="https://itabashibayblade.pages.dev/player_stats?player=まぼ" target="_blank" rel="noopener">まぼちゃん</a></span></span><span class="sc">4 - 2<button type="button" class="cmt-btn" aria-expanded="false" aria-controls="c1-2" aria-label="次鋒戦の試合後コメントを見る">💬</button></span><span class="p p2"><span class="nm"><a href="https://itabashibayblade.pages.dev/player_stats?player=ながたマサキ" target="_blank" rel="noopener">ながた</a></span><img class="avatar av-sm" src="avatars/nagata.webp" alt="ながた" width="26" height="26" loading="lazy"></span><p class="cmt" id="c1-2" hidden><span class="cmt-label">試合後コメント</span>グローリーワルキューレDのバーストで先手を取ったまぼが、最後も同じグローリーワルキューレDの豪快なXFで4－2と締めくくった。敗れたながたマサキもコバルトドラグーン1-60Eでオーバーを奪い、一時は同点に追いついた。新宿ベイ会が次鋒戦も制し、チームの勝利を決めた。</p></li>
@@ -728,7 +727,7 @@ footer{border-top:1px solid var(--line);padding-block:32px;background:var(--ink)
         <div class="match">迎撃：板橋ベイブレード会 <em>vs 襲撃：新宿ベイ会</em></div>
         <div class="venue">ハイライフいたばし 2F Aホール（板橋駅 徒歩1分）<br>受付 18:20〜 ／ 大会 18:30〜21:00 ／ 対抗戦 21:00〜21:30 ／ 参加費 500円</div>
         <div class="result">
-          <p class="result-head"><span class="done">RESULT</span><b class="s-itabashi">板橋ベイブレード会</b><span class="team-score">1 - 2</span><b class="s-shinjuku">新宿ベイ会</b><span class="win-tag">新宿 WIN</span></p>
+          <p class="result-head"><span class="done">結果</span><b class="s-itabashi">板橋ベイブレード会</b><span class="team-score">1 - 2</span><b class="s-shinjuku">新宿ベイ会</b><span class="win-tag">新宿 WIN</span></p>
           <ol class="bouts">
             <li><span class="pos">先鋒</span><span class="p p1 win"><img class="avatar av-sm" src="https://pbs.twimg.com/profile_images/2051835787998846976/GgLrCyb9_400x400.jpg" alt="スタク" width="26" height="26" loading="lazy"><span class="nm"><a href="https://itabashibayblade.pages.dev/player_stats?player=スタク" target="_blank" rel="noopener">スタク</a><small class="tag">（特別援軍枠）</small></span></span><span class="sc">4 - 0<button type="button" class="cmt-btn" aria-expanded="false" aria-controls="c2-1" aria-label="先鋒戦の試合後コメントを見る">💬</button></span><span class="p p2"><span class="nm"><a href="https://itabashibayblade.pages.dev/player_stats?player=しゃい兄ぃ" target="_blank" rel="noopener">しゃい兄ぃ</a></span><img class="avatar av-sm" src="avatars/shainii.webp" alt="しゃい兄ぃ" width="26" height="26" loading="lazy"></span><p class="cmt" id="c2-1" hidden><span class="cmt-label">試合後コメント</span>シャークスケイル1-60Rの豪快なXFで先制したスタクが、グローリーワルキューレKのスピンフィニッシュで4－0と押し切った。敗れたしゃい兄ぃもウィザードロッド1-60Nrで臆することなく真っ向勝負を挑んだ。ホームの板橋ベイブレード会が先鋒戦を制した。</p></li>
             <li><span class="pos">次鋒</span><span class="p p1"><img class="avatar av-sm" src="avatars/kainuma.webp" alt="カイヌマ" width="26" height="26" loading="lazy"><span class="nm"><a href="https://itabashibayblade.pages.dev/player_stats?player=カイヌマ" target="_blank" rel="noopener">カイヌマ</a></span></span><span class="sc">3 - 4<button type="button" class="cmt-btn" aria-expanded="false" aria-controls="c2-2" aria-label="次鋒戦の試合後コメントを見る">💬</button></span><span class="p p2 win"><span class="nm"><a href="https://itabashibayblade.pages.dev/player_stats?player=ジン" target="_blank" rel="noopener">ジンちゃん</a></span><img class="avatar av-sm" src="avatars/jin.webp" alt="ジンちゃん" width="26" height="26" loading="lazy"></span><p class="cmt" id="c2-2" hidden><span class="cmt-label">試合後コメント</span>カイヌマに3点先行を許しながらも、シャークスケイル1-60Nrを駆るジンがオーバーフィニッシュを連取し3－4で大逆転。敗れたカイヌマもバレットグリフォンHとメテオドラグーン9-60Eで試合序盤は主導権を握った。新宿ベイ会が1勝1敗のタイに戻した。</p></li>
@@ -743,7 +742,7 @@ footer{border-top:1px solid var(--line);padding-block:32px;background:var(--ink)
         <div class="match">迎撃：新宿ベイ会 <em>vs 襲撃：板橋ベイブレード会</em></div>
         <div class="venue">CURE（新宿歌舞伎町）</div>
         <div class="result">
-          <p class="result-head"><span class="done">RESULT</span><b class="s-shinjuku">新宿ベイ会</b><span class="team-score">2 - 1</span><b class="s-itabashi">板橋ベイブレード会</b><span class="win-tag">新宿 WIN</span></p>
+          <p class="result-head"><span class="done">結果</span><b class="s-shinjuku">新宿ベイ会</b><span class="team-score">2 - 1</span><b class="s-itabashi">板橋ベイブレード会</b><span class="win-tag">新宿 WIN</span></p>
           <ol class="bouts">
             <li><span class="pos">先鋒</span><span class="p p1 win"><img class="avatar av-sm" src="avatars/toi.webp" alt="トイちゃん" width="26" height="26" loading="lazy"><span class="nm"><a href="https://itabashibayblade.pages.dev/player_stats?player=トイ" target="_blank" rel="noopener">トイちゃん</a></span></span><span class="sc">4 - 2<button type="button" class="cmt-btn" aria-expanded="false" aria-controls="c3-1" aria-label="先鋒戦の試合後コメントを見る">💬</button></span><span class="p p2"><span class="nm"><a href="https://itabashibayblade.pages.dev/player_stats?player=あわ" target="_blank" rel="noopener">あわ</a></span><img class="avatar av-sm" src="avatars/awa.webp" alt="あわ" width="26" height="26" loading="lazy"></span><p class="cmt" id="c3-1" hidden><span class="cmt-label">試合後コメント</span>グローリーワルキューレRとシャークスケイル7-60Kが立て続けにスピンフィニッシュを奪われ0－2と追う展開から、エアロペガサス1-60LRのスピンフィニッシュで反撃したトイが、最後はシャークスケイル7-60Kの豪快なXFで4－2と逆転。敗れたあわもシャークスケイル1-60Jとウィザードロッド9-60Bで2点を先行し、アウェイで主導権を握った。ホームの新宿ベイ会が先鋒戦を制した。</p></li>
             <li><span class="pos">次鋒</span><span class="p p1 win"><img class="avatar av-sm" src="avatars/mabo.webp" alt="まぼちゃん" width="26" height="26" loading="lazy"><span class="nm"><a href="https://itabashibayblade.pages.dev/player_stats?player=まぼ" target="_blank" rel="noopener">まぼちゃん</a></span></span><span class="sc">4 - 0<button type="button" class="cmt-btn" aria-expanded="false" aria-controls="c3-2" aria-label="次鋒戦の試合後コメントを見る">💬</button></span><span class="p p2"><span class="nm"><a href="https://itabashibayblade.pages.dev/player_stats?player=カイヌマ" target="_blank" rel="noopener">カイヌマ</a></span><img class="avatar av-sm" src="avatars/kainuma.webp" alt="カイヌマ" width="26" height="26" loading="lazy"></span><p class="cmt" id="c3-2" hidden><span class="cmt-label">試合後コメント</span>シャークスケイル7-60Rのバーストフィニッシュで先制したまぼが、ウィザードロッド1-60HのXFで4－0の完封勝利。敗れたカイヌマもメテオドラグーン9-60Eとシャークスケイル1-60LOで真っ向から挑んだ。新宿ベイ会が2勝目を挙げ、チームの勝利を決めた。</p></li>
@@ -758,7 +757,7 @@ footer{border-top:1px solid var(--line);padding-block:32px;background:var(--ink)
         <div class="match">迎撃：板橋ベイブレード会 <em>vs 襲撃：トラボCUP</em></div>
         <div class="venue">ハイライフいたばし 2F Aホール（板橋駅 徒歩1分）</div>
         <div class="result">
-          <p class="result-head"><span class="done">RESULT</span><b class="s-itabashi">板橋ベイブレード会</b><span class="team-score">2 - 1</span><b class="s-torabo">トラボCUP</b><span class="win-tag">板橋 WIN</span></p>
+          <p class="result-head"><span class="done">結果</span><b class="s-itabashi">板橋ベイブレード会</b><span class="team-score">2 - 1</span><b class="s-torabo">トラボCUP</b><span class="win-tag">板橋 WIN</span></p>
           <ol class="bouts">
             <li><span class="pos">先鋒</span><span class="p p1"><img class="avatar av-sm" src="https://pbs.twimg.com/profile_images/1828800975986995200/JV9nwEAF_400x400.jpg" alt="aya" width="26" height="26" loading="lazy"><span class="nm"><a href="https://itabashibayblade.pages.dev/player_stats?player=aya" target="_blank" rel="noopener">aya</a><small class="tag">（特別援軍枠）</small></span></span><span class="sc">2 - 4<button type="button" class="cmt-btn" aria-expanded="false" aria-controls="c4-1" aria-label="先鋒戦の試合後コメントを見る">💬</button></span><span class="p p2 win"><span class="nm"><a href="https://itabashibayblade.pages.dev/player_stats?player=アヤヲ" target="_blank" rel="noopener">アヤヲ</a></span><img class="avatar av-sm" src="avatars/ayawo.webp" alt="アヤヲ" width="26" height="26" loading="lazy"></span><p class="cmt" id="c4-1" hidden><span class="cmt-label">試合後コメント</span>コバルトドラグーン5-60Eのバーストでayaが2－0と先制したが、アヤヲがメテオドラグーン9-70LのOFで2－2に追いつき、最後はコバルトドラグーン9-65EのOFで2－4と逆転した。敗れたayaも援軍として先制点を挙げた。アウェイのトラボCUPが先鋒戦を制した。</p></li>
             <li><span class="pos">次鋒</span><span class="p p1 win"><img class="avatar av-sm" src="avatars/kainuma.webp" alt="カイヌマ" width="26" height="26" loading="lazy"><span class="nm"><a href="https://itabashibayblade.pages.dev/player_stats?player=カイヌマ" target="_blank" rel="noopener">カイヌマ</a></span></span><span class="sc">4 - 0<button type="button" class="cmt-btn" aria-expanded="false" aria-controls="c4-2" aria-label="次鋒戦の試合後コメントを見る">💬</button></span><span class="p p2"><span class="nm"><a href="https://itabashibayblade.pages.dev/player_stats?player=トラボ" target="_blank" rel="noopener">トラボ</a></span><img class="avatar av-sm" src="avatars/torabo.webp" alt="トラボ" width="26" height="26" loading="lazy"></span><p class="cmt" id="c4-2" hidden><span class="cmt-label">試合後コメント</span>シャークスケイル1-60MTのXFで3点を先取したカイヌマが、2度のやり直しを挟んだ2本目もグローリーワルキューレDのスピンフィニッシュで制し、4－0の完封勝利。敗れたトラボもシャークスケイル7-60MTで最後まで粘った。板橋ベイブレード会が1勝1敗のタイに戻した。</p></li>
@@ -781,7 +780,7 @@ footer{border-top:1px solid var(--line);padding-block:32px;background:var(--ink)
       </div>
       <div class="row final" style="--c:var(--blood)">
         <div class="date">03月<small>最終決戦</small></div>
-        <div class="badge">FINAL</div>
+        <div class="badge">決勝</div>
         <div class="match">決勝トーナメント <em>予選1位 vs 予選2位</em></div>
         <div class="venue">会場未定</div>
       </div>
