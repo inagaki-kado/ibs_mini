@@ -2985,8 +2985,10 @@
         /** ベイ名の末尾からビット略称を取り出してタイプを返す（不明なら null） */
         function getBitTypeFromBeyName(name) {
             const s = String(name || '').trim();
-            let m = s.match(/\d+-\d+\s*([A-Za-z]+)$/);         // 例: ウィザードロッド1-60H / ウィザードアローV2 1-60F
-            if (!m) m = s.match(/(Tr|Op)$/);                       // ラチェット一体型ビット
+            // 末尾の英字のかたまりをビットとみなす（直前が英字以外＝数字・空白・日本語のとき）。
+            // 例: ウィザードロッド1-60H / ウィザードアローV2 1-60F / M-85 のラチェット /
+            //     グローリーワルキューレFF（ラチェット一体型ブレードでラチェット表記なし）/ ドランバスターTr（ビット一体型）
+            const m = s.match(/(?:^|[^A-Za-z])([A-Za-z]+)$/);
             if (!m) return null;
             return BIT_TYPE_MAP[m[1]] || null;
         }
