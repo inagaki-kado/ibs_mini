@@ -1185,6 +1185,7 @@
         function undoLastAction() {
             blurFocus();
             if (!undoStack.length) { updateStatusMsg('UNDO: NO HISTORY', 1200); return; }
+            nativeSend('matchEvent', { ev: 'undo' }); // アプリの素材保存モード用
             cancelPendingAdvance();
             if (effectTimeout) { clearTimeout(effectTimeout); effectTimeout = null; }
             document.getElementById('effect-overlay').style.display = 'none';
@@ -1821,6 +1822,7 @@
             blurFocus(); if (isFinished) return;
             if (isReplayMode) stopReplay();
             pushUndoSnapshot();
+            nativeSend('matchEvent', { ev: 'finish', p, t, pts }); // アプリの素材保存モード用（ブラウザでは何もしない）
             let styles = {SPIN:'ef-spin', OVER:'ef-over', BURST:'ef-burst', XTREME:'ef-xtreme'};
             showOverlayText(t + "<br>FINISH", 'effect-finish-style ' + styles[t], 2000);
             if (t === 'XTREME') {

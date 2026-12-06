@@ -5,6 +5,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         Diagnostics.shared.start() // 「止まった」原因をあとから調べられるよう、端末内に記録を残す
+        MaterialArchive.shared.refresh() // 素材保存モード（「設定」アプリの切替）を読み込む
         return true
     }
 
