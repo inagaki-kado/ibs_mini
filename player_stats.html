@@ -1848,6 +1848,11 @@ nav .nav-logo img { height: 40px !important; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
 }
+
+/* ─── frontend-design 適用レイヤー：日本語ナビ・ラベルの全大文字解除 ─── */
+.nav-links a { text-transform: none; letter-spacing: 0.06em; font-family: 'Noto Sans JP', sans-serif; font-weight: 500; font-size: 0.85rem; }
+nav.menu-open .nav-links a::before { content: none; }
+.search-label, .sit-banner-cta, .search-btn { text-transform: none; letter-spacing: 0.04em; font-family: 'Noto Sans JP', sans-serif; font-weight: 700; }
 </style>
 </head>
 
@@ -1858,9 +1863,9 @@ nav .nav-logo img { height: 40px !important; }
   <a href="index.html" class="nav-logo" style="display:inline-flex;align-items:center;line-height:1;"><img src="title_white.png" alt="板橋ベイブレード会" style="height:44px;width:auto;display:block;"></a>
   <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" onclick="toggleNav()"><span class="nav-toggle-bars"><span></span></span>MENU</button>
   <ul class="nav-links" id="nav-links">
-    <li><a href="index.html" data-ja="トップ">HOME</a></li>
-    <li><a href="index.html#events" data-ja="開催予定">EVENTS</a></li>
-    <li><a href="player_stats.html" class="active" aria-current="page" data-ja="戦績を検索">BLADERS</a></li>
+    <li><a href="index.html" data-ja="トップ">トップ</a></li>
+    <li><a href="index.html#events" data-ja="開催予定">開催予定</a></li>
+    <li><a href="player_stats.html" class="active" aria-current="page" data-ja="戦績を検索">ブレーダー戦績</a></li>
     <li><a href="sit_battleleague.html" style="color:#ff1f3d;" data-ja="合同リーグ戦">S.I.T LEAGUE</a></li>
   </ul>
 </nav>
@@ -1868,7 +1873,6 @@ nav .nav-logo img { height: 40px !important; }
 <div class="page-wrap">
 
   <div class="page-header">
-    <div class="page-header-label">// DATABASE //</div>
     <h1 class="page-header-title">BLADER <span>STATS</span></h1>
     <p class="page-header-lead">板橋ベイブレード会と協力団体の大会で積み上げた、ブレーダーの戦績・BP・ライバルを検索できます。</p>
   </div>
@@ -1879,7 +1883,7 @@ nav .nav-logo img { height: 40px !important; }
         <span class="sit-banner-tag">NEW</span>
         <span class="sit-banner-text">新宿・板橋・トラボCUP 合同リーグ戦「<b>S.I.T BattleLeague</b>」開幕</span>
       </div>
-      <span class="sit-banner-cta">詳細を見る ▶</span>
+      <span class="sit-banner-cta">特設ページを見る</span>
     </div>
   </a>
 
@@ -1931,7 +1935,7 @@ nav .nav-logo img { height: 40px !important; }
   <main class="stats-panel" id="statsPanel">
 
     <div class="search-section">
-      <div class="search-label">// BLADER SEARCH</div>
+      <div class="search-label">ブレーダーを検索</div>
       <div class="search-wrap">
         <i class="fa fa-search search-icon"></i>
         <input
@@ -1942,14 +1946,14 @@ nav .nav-logo img { height: 40px !important; }
           autocomplete="off"
         >
         <button class="search-btn" id="searchBtn" onclick="doSearch()">
-          SEARCH
+          検索する
         </button>
       </div>
     </div>
 
     <div class="about-accordion">
       <div class="about-header" onclick="toggleAbout()">
-        <span>// About Blader Stats</span>
+        <span>ブレーダー戦績の見方</span>
         <span class="about-arrow" id="aboutArrow">▼</span>
       </div>
       <div class="about-body" id="aboutBody">
@@ -2017,13 +2021,11 @@ nav .nav-logo img { height: 40px !important; }
     <div class="hidden" id="stateIdle">
       <div id="topStats"></div>
       <div class="state-msg" style="margin-top:1.5rem;">
-        <div class="state-icon">🔍</div>
         <span>選手名を入力して検索してください</span>
       </div>
     </div>
     <div class="state-msg hidden" id="stateEmpty">
-      <div class="state-icon">📭</div>
-      <span>該当する選手が見つかりませんでした</span>
+      <span>該当するブレーダーが見つかりませんでした。名前の一部だけでも検索できます。</span>
     </div>
     <div class="state-msg error hidden" id="stateError">
       <div class="state-icon">⚠️</div>
