@@ -1426,6 +1426,25 @@
     background: rgba(250,204,21,0.2);
     border-color: rgba(250,204,21,0.8);
   }
+  /* 大会動画（開催履歴の O 列）。リンクの役割なので青 */
+  .history-video-chip {
+    font-family: 'Rajdhani', 'Noto Sans JP', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #7dd3fc;
+    border: 1px solid rgba(14,165,233,0.55);
+    background: rgba(14,165,233,0.1);
+    padding: 0.12rem 0.5rem;
+    white-space: nowrap;
+    text-decoration: none;
+    touch-action: manipulation;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .history-video-chip:hover, .history-video-chip:focus-visible {
+    background: rgba(14,165,233,0.24);
+    border-color: rgba(14,165,233,0.95);
+  }
 
   @media (max-width: 600px) {
     .history-card { grid-template-columns: minmax(0, 1fr); }
@@ -2015,7 +2034,7 @@
         <h2 class="section-title section-title-sm">イメージ動画</h2>
         <div class="video-wrap">
           <iframe
-            src="https://www.youtube.com/embed/I_RO4i45jII?si=-IaCVJs0IrivHLSx"
+            src="https://www.youtube.com/embed/6sSw-Wpgr7E"
             title="YouTube video player"
             frameborder="0"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
@@ -2617,7 +2636,18 @@ const HCOL = {
   comment:      11,
   report1:      12,
   report2:      13,
+  video:        14,   // 動画。1行に1本「見出し URL」（見出しは省略可）
 };
+
+// O列の「見出し URL」を行ごとに読む。YouTube などの https URL だけを通す
+function parseVideoCell(cell) {
+  return String(cell || '').split(/\r?\n/).map(line => {
+    const m = line.match(/https:\/\/[^\s"'<>]+/);
+    if (!m) return null;
+    const label = line.replace(m[0], '').trim();
+    return { url: m[0], label: label };
+  }).filter(Boolean);
+}
 
 // ─── EVENT REPORT / LIGHTBOX ──────────────────────────
 // 各カードのレポート画像セットを登録し、インデックスでライトボックスから参照する
@@ -2764,6 +2794,12 @@ function renderHistoryCard(row) {
     (row[HCOL.report2] || '').trim()
   ].filter(Boolean);
 
+  const videos = parseVideoCell(row[HCOL.video]);
+  const videoChips = videos.map((v, i) => {
+    const text = v.label || (videos.length > 1 ? `動画${i + 1}` : '動画');
+    return `<a class="history-video-chip" href="${escapeHtml(v.url)}" target="_blank" rel="noopener" aria-label="${escapeHtml(name)}の${escapeHtml(text)}をYouTubeで見る">▶ ${escapeHtml(text)}</a>`;
+  }).join('');
+
   let reportChips = '';
   if (reportUrls.length) {
     const setIndex = registerReportSet(name, reportUrls);
@@ -2807,6 +2843,7 @@ function renderHistoryCard(row) {
       <div class="history-name-row">
         <div class="history-name">${escapeHtml(name)}</div>
         ${reportChips}
+        ${videoChips}
       </div>
       <div class="history-meta-row">
         ${format       ? `<span class="history-tag blue">${escapeHtml(format)}</span>` : ''}
