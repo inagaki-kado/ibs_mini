@@ -2592,6 +2592,9 @@ function getBeyList(eventName, dateStr, playerName) {
     const yy = String(d.getFullYear()).slice(-2);
     const mm = d.getMonth() + 1;
     candidates.push(`${eventName}（${yy}年${mm}月）`);
+    // 開催履歴「1周年記念大会（12月）」 ↔ ベイ使用履歴「板橋ベイブレード会 1周年記念大会【本戦】（26年12月）」
+    const m = eventName.match(/^(.+?)（\d+月）$/);
+    if (m && m[1].includes('1周年記念大会')) candidates.push(`板橋ベイブレード会 ${m[1]}【本戦】（${yy}年${mm}月）`);
   }
   for (const c of candidates) {
     const list = beyHistMap.get(`${c}|${playerName}`);
