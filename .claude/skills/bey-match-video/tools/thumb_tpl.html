@@ -1,0 +1,42 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Noto+Sans+JP:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#08090c;--blood:#ff1f3d;--shinjuku:#b026ff;--itabashi:#0ea5e9;--torabo:#ffa71a;--steel:#dde0e6;}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1280px;height:720px;overflow:hidden;background:var(--ink)}
+.bg{position:absolute;inset:0;background:url("{{BG}}") {{BGFIT}} no-repeat;filter:saturate(1.15) contrast(1.05)}
+.shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,9,12,.97) 0%,rgba(8,9,12,.88) 38%,rgba(8,9,12,.25) 70%,rgba(8,9,12,.1) 100%)}
+.shade2{position:absolute;inset:0;background:linear-gradient(0deg,rgba(8,9,12,.95) 0%,rgba(8,9,12,0) 30%)}
+.slash{position:absolute;left:0;top:0;width:14px;height:720px;background:var(--blood)}
+.head{position:absolute;left:56px;top:44px;font-family:Oswald,sans-serif;font-weight:700;color:#fff;letter-spacing:.14em;font-size:34px;line-height:1}
+.head small{display:block;margin-top:14px;font-size:22px;letter-spacing:.2em;color:var(--steel);font-weight:500}
+.head .rd{display:inline-block;margin-right:14px;background:var(--blood);color:#fff;padding:6px 12px 4px}
+.big{position:absolute;left:50px;top:170px;font-family:"Noto Sans JP";font-weight:900;font-size:{{BIGSIZE}}px;line-height:1.02;color:#fff;letter-spacing:-.02em;
+  text-shadow:0 0 0 #000,6px 6px 0 var(--blood),0 10px 40px rgba(0,0,0,.9)}
+.sub{position:absolute;left:58px;top:392px;font-family:"Noto Sans JP";font-weight:900;font-size:44px;color:#fff;
+  background:rgba(8,9,12,.75);padding:6px 16px;border-left:8px solid var(--blood)}
+.bar{position:absolute;left:0;right:0;bottom:0;height:150px;display:flex;align-items:center;padding:0 56px;gap:26px}
+.team{font-family:"Noto Sans JP";font-weight:900;font-size:44px;color:#fff;display:flex;flex-direction:column;line-height:1.1}
+.team small{font-family:Oswald;font-weight:700;font-size:18px;letter-spacing:.25em}
+.team.l small{color:{{LC}}} .team.r small{color:{{RC}}}
+.team.l{border-left:10px solid {{LC}};padding-left:16px} .team.r{border-left:10px solid {{RC}};padding-left:16px}
+.score{font-family:Oswald;font-weight:700;font-size:92px;color:#fff;letter-spacing:.04em;text-shadow:0 4px 20px rgba(0,0,0,.8)}
+.av{position:absolute;right:48px;bottom:44px;display:flex;gap:14px}
+.av img{border-radius:50%;border:6px solid {{RING}};object-fit:cover;background:#111;box-shadow:0 8px 30px rgba(0,0,0,.7)}
+.av.three img{width:132px;height:132px}
+.av.one img{width:250px;height:250px}
+.logo{position:absolute;right:48px;top:44px;font-family:Oswald;font-weight:700;font-size:20px;letter-spacing:.3em;color:#fff;
+  background:rgba(8,9,12,.7);padding:8px 14px}
+.logo b{color:var(--shinjuku)} .logo i{color:var(--itabashi);font-style:normal} .logo u{color:var(--torabo);text-decoration:none}
+</style></head><body>
+<div class="bg"></div><div class="shade"></div><div class="shade2"></div><div class="slash"></div>
+<div class="head"><span class="rd">{{ROUND}}</span>{{TITLE}}<small>{{DATE}}　{{VENUE}}</small></div>
+<div class="big">{{BIG}}</div>
+<div class="sub">{{SUB}}</div>
+<div class="bar">
+  <div class="team l"><small>{{LH}}</small>{{LN}}</div>
+  <div class="score">{{SCORE}}</div>
+  <div class="team r"><small>{{RH}}</small>{{RN}}</div>
+</div>
+<div class="av {{AVCLS}}">{{AV}}</div>
+</body></html>

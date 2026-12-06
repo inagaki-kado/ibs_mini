@@ -1,0 +1,15 @@
+{
+  "bg": "/path/to/bgt.jpg",
+  "bgfit": "raw",
+  "round": "1ST ANNIVERSARY",
+  "title": "板橋ベイブレード会 1周年記念大会",
+  "date": "2026.12.05",
+  "venue": "本戦16名 ／ 予選31名",
+  "big": "トイ優勝。",
+  "sub": "決勝 3-3から、最後はOF",
+  "left":  {"name": "トイ", "color": "#ffc83d", "label": "WINNER"},
+  "right": {"name": "aya", "color": "var(--steel)", "label": "2ND"},
+  "score": "4 - 3",
+  "avatars": ["toi"],
+  "ring": "#ffc83d"
+}

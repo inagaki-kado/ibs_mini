@@ -1,0 +1,14 @@
+{
+  "bg": "/path/to/bg4.jpg",
+  "bgfit": "edited",
+  "round": "ROUND 04",
+  "date": "2026.12.05",
+  "venue": "板橋 HOME",
+  "big": "初勝利。",
+  "sub": "あわ、0-4から大逆転",
+  "left":  {"name": "板橋ベイブレード会", "color": "var(--itabashi)", "label": "HOME"},
+  "right": {"name": "トラボCUP", "color": "var(--torabo)", "label": "AWAY"},
+  "score": "2 - 1",
+  "avatars": ["awa"],
+  "ring": "var(--itabashi)"
+}

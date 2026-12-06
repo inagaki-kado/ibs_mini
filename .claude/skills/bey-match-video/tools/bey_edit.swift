@@ -13,6 +13,7 @@ import AppKit
 //   "replayRate": 0.4, "replayVolume": 0.3,
 //   "bgm": {"path": "../assets/BEYBLADEX_BATTLE_MUSIC.mp3", "volume": 0.025, "replayVolume": 0.08},
 //   "endCard": {"image": "/path/result.png", "seconds": 42},
+//   "patches": [ {"from": 1895, "to": 1907, "image": "/path/clean.jpg", "x": 470, "y": 20, "w": 1700, "h": 300} ],
 //   "segments": [
 //     {"type": "live",   "from": 233.0, "to": 239.25, "note": "NEXT BATTLE"},
 //     {"type": "freeze", "at": 230.86, "seconds": 6, "note": "WINNER を固定（音声は流れる）"},
@@ -26,7 +27,10 @@ struct Config: Decodable {
   struct EndCard: Decodable { let image: String; let seconds: Double }
   let source: String; let output: String
   let zoom: Double?; let replayRate: Double?; let replayVolume: Float?
+  // 画面に映り込んだ通知などを隠す：元動画の from〜to 秒のあいだ、image（通知が出る直前の1コマ）の x,y,w,h（元動画の見た目の座標・左上基準）を上から貼る
+  struct Patch: Decodable { let from: Double; let to: Double; let image: String; let x: Double; let y: Double; let w: Double; let h: Double }
   let bgm: BGM?; let endCard: EndCard?
+  let patches: [Patch]?
   let segments: [Segment]
 }
 
@@ -68,12 +72,17 @@ Task {
     var cursor = CMTime.zero
     var replayRanges: [(Double, Double)] = []
     var audioCuts: [CMTime] = []
+    var patchRanges: [(Double, Double, Int)] = []   // 編集後タイムラインでの区間と patches の番号
     for seg in cfg.segments {
       switch seg.type {
       case "live":
         let r = CMTimeRange(start: ct(seg.from!), end: ct(seg.to!))
         try v.insertTimeRange(r, of: vSrc, at: cursor)
         try a.insertTimeRange(r, of: aSrc, at: cursor)
+        for (pi, pt) in (cfg.patches ?? []).enumerated() {
+          let lo = max(pt.from, seg.from!), hi = min(pt.to, seg.to!)
+          if hi > lo { patchRanges.append((cursor.seconds + lo - seg.from!, cursor.seconds + hi - seg.from!, pi)) }
+        }
         audioCuts.append(cursor); cursor = cursor + r.duration; audioCuts.append(cursor)
       case "freeze":
         let len = ct(seg.seconds!)
@@ -149,8 +158,24 @@ Task {
                   CGRect(x: 0, y: renderH - lineY, width: renderW, height: frameW)]
       .map { red.cropped(to: $0) }.reduce(CIImage.empty()) { $1.composited(over: $0) }
 
+    // 通知を隠すための貼り付け（縁をぼかして自然につなぐ）
+    let patchLayers: [(CIImage, CIImage)] = (cfg.patches ?? []).map { pt in
+      let plate = CIImage(contentsOf: resolve(pt.image))!
+      let pad = 14.0
+      let r = CGRect(x: pt.x - pad, y: natural.height - pt.y - pt.h - pad, width: pt.w + pad * 2, height: pt.h + pad * 2)
+      let mask = CIImage(color: .white).cropped(to: r).applyingGaussianBlur(sigma: 6)
+        .cropped(to: CGRect(origin: .zero, size: natural))
+      return (plate.transformed(by: CGAffineTransform(translationX: -plate.extent.minX, y: -plate.extent.minY)), mask)
+    }
     let vc = try await AVMutableVideoComposition.videoComposition(with: comp) { req in
-      var out = req.sourceImage.transformed(by: CGAffineTransform(translationX: -req.sourceImage.extent.minX, y: -req.sourceImage.extent.minY))
+      var base = req.sourceImage.transformed(by: CGAffineTransform(translationX: -req.sourceImage.extent.minX, y: -req.sourceImage.extent.minY))
+      let tt = req.compositionTime.seconds
+      for pr in patchRanges where tt >= pr.0 && tt < pr.1 {
+        let (plate, mask) = patchLayers[pr.2]
+        base = plate.applyingFilter("CIBlendWithMask", parameters: [kCIInputBackgroundImageKey: base, kCIInputMaskImageKey: mask])
+          .cropped(to: CGRect(origin: .zero, size: natural))
+      }
+      var out = base
         .transformed(by: CGAffineTransform(scaleX: scale, y: scale).concatenating(CGAffineTransform(translationX: tx, y: ty)))
         .composited(over: black)
         .cropped(to: full)
