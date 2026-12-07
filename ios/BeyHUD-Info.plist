@@ -29,7 +29,12 @@
 	<key>NSCameraUsageDescription</key>
 	<string>スコア画面の背景にバトルの映像を表示し、リプレイに使用します。</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>大会管理アプリとリアルタイム接続（PeerJS）するために使用します。</string>
+	<string>大会管理アプリとのリアルタイム接続（PeerJS）と、空中接触の監視カメラとの接続に使用します。</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_beyhud-air._tcp</string>
+		<string>_beyhud-air._udp</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

@@ -28,7 +28,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: windowScene)
-        window.rootViewController = HUDViewController()
+        // 「設定」で監視カメラにした iPhone は、スコア画面ではなく監視カメラ画面で起動する
+        window.rootViewController = AirSettings.isMonitor ? MonitorViewController() : HUDViewController()
         window.makeKeyAndVisible()
         self.window = window
     }

@@ -40,7 +40,9 @@ final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDele
     private var device: AVCaptureDevice?
     private var isConfigured = false
 
-    private var rotationCoordinator: AVCaptureDevice.RotationCoordinator?
+    /// iOS 17 以降は AVCaptureDevice.RotationCoordinator（iOS 16 の iPhone X＝監視カメラでは使えないので Any で持つ）
+    private var rotationCoordinator: Any?
+    private var orientationObserver: NSObjectProtocol?
     private var rotationObservation: NSKeyValueObservation?
     private weak var previewLayer: AVCaptureVideoPreviewLayer?
     /// HDMI 側のプレビュー（同じ撮影セッションをもう1枚のレイヤーに映す）。メインスレッドでのみ触る
@@ -75,6 +77,11 @@ final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDele
     var onStateChange: ((CameraState) -> Void)?
     /// 実測 fps（約1秒ごと・メインスレッドで呼ばれる）
     var onMeasuredFPS: ((Double) -> Void)?
+    /// 届いた映像を1コマずつ渡す（空中接触の監視用。映像のキュー上で呼ばれる。重い処理は入れない）
+    var frameTap: ((CMSampleBuffer) -> Void)?
+    /// リプレイ用の録画をするか。監視カメラはリプレイを使わないので、素材保存のとき以外は止めて負荷・発熱を抑える。
+    /// 撮影を始める前（start の前）に決める
+    var recordsReplay = true
 
     override init() {
         let preferred = Self.launchFPS
@@ -116,7 +123,17 @@ final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDele
     /// スマホ側と HDMI 側のレイヤーに、同じ向きをかける
     private func applyPreviewAngle(_ angle: CGFloat) {
         currentPreviewAngle = angle
-        previewLayer?.connection?.videoRotationAngle = angle
+        if #available(iOS 17.0, *) {
+            previewLayer?.connection?.videoRotationAngle = angle
+        } else if let connection = previewLayer?.connection, connection.isVideoOrientationSupported {
+            // iOS 16（iPhone X の監視カメラ）: 角度ではなく向きで指定する
+            switch Int(angle) {
+            case 90: connection.videoOrientation = .portrait
+            case 180: connection.videoOrientation = .landscapeLeft
+            case 270: connection.videoOrientation = .portraitUpsideDown
+            default: connection.videoOrientation = .landscapeRight
+            }
+        }
         // リプレイ録画もカメラ表示と同じ角度にそろえる（撮影用の角度を別に使うと、真上から見下ろす設置で
         // 2つの角度が食い違い、リプレイだけ90°回転していた）
         recorder.updateRotation(degrees: angle)
@@ -266,6 +283,16 @@ final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDele
 
     private func setupRotation(device: AVCaptureDevice) {
         guard let previewLayer else { return }
+        guard #available(iOS 17.0, *) else {
+            // iOS 16: 画面の向き（横向きの左右）から角度を決め、向きが変わったら合わせ直す
+            applyPreviewAngle(Self.legacyAngle())
+            orientationObserver = NotificationCenter.default.addObserver(
+                forName: UIDevice.orientationDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+                    // 画面の回転が終わってから読む
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { self?.applyPreviewAngle(Self.legacyAngle()) }
+                }
+            return
+        }
         let coordinator = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: previewLayer)
         rotationCoordinator = coordinator
         applyPreviewAngle(coordinator.videoRotationAngleForHorizonLevelPreview)
@@ -277,11 +304,24 @@ final class CameraController: NSObject, AVCaptureVideoDataOutputSampleBufferDele
         // 録画の向きは applyPreviewAngle でプレビューと同じ角度を渡す（画素は回転させず、ファイルの向き情報だけ合わせる）
     }
 
+    /// iOS 16 用: 画面の向き → カメラ映像の回転角（センサーの向き＝ホームボタン側が右の横向きが 0°）
+    private static func legacyAngle() -> CGFloat {
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .first { $0.session.role == .windowApplication }
+        switch scene?.interfaceOrientation {
+        case .landscapeLeft: return 180
+        case .portrait: return 90
+        case .portraitUpsideDown: return 270
+        default: return 0
+        }
+    }
+
     // MARK: - 映像フレーム（リプレイ録画・実測 fps）
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
-        recorder.append(sampleBuffer)
+        if recordsReplay { recorder.append(sampleBuffer) }
         forwardToExternal(sampleBuffer)
+        frameTap?(sampleBuffer)
         frameLock.lock(); lastFrameTime = CACurrentMediaTime(); frameLock.unlock()
         frameCount += 1
         let now = CACurrentMediaTime()
