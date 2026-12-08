@@ -145,7 +145,7 @@ SF≈57%、OF≈18%、XF≈18%、BF≈7%。分布に偏りがあるため、フ�
 
 ### ベイブレード名表示
 - P1/P2ごとに `beyblade-box-p1` / `beyblade-box-p2` 要素に表示
-- `isStatsVisible` フラグが true のときのみ表示
+- 戦績（📊）の表示・非表示とは連動しない。ベイ名があれば常に表示する（リプレイ終了後も同じ）
 - `SET_BEYBLADE` メッセージ受信で更新。`SET_MATCH` / `RESET` でクリア
 - `winnerBey` が空文字の場合に不自然な日本語にならないよう `beyPhrase()` ヘルパーで空文字時は空文字を返す
 

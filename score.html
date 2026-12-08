@@ -1018,6 +1018,15 @@
         let recorderChunks = [];
         // 誤操作対策：確定前の「勝敗判定 / NEXT BATTLE」タイマーとUNDO用スタック
         let pendingAdvanceTimeout = null;
+        // 管理アプリからの P1_WIN/P2_WIN・MATCH_COMMENT は決まり手演出（2秒）が終わるまで遅らせて出す。
+        // その間にリセットや次の試合のセットが届いたら取り消す（前の試合の WINNER が新しい試合に出ないように）
+        let winDelayTimeout = null, commentDelayTimeout = null;
+        // 今 WINNER を出している側（1/2）。出していなければ null。再読み込み時の WINNER 表示の復元に使う
+        let winnerSide = null;
+        function cancelDelayedWinAndComment() {
+            if (winDelayTimeout) { clearTimeout(winDelayTimeout); winDelayTimeout = null; }
+            if (commentDelayTimeout) { clearTimeout(commentDelayTimeout); commentDelayTimeout = null; }
+        }
         const undoStack = [];
         const UNDO_LIMIT = 20;
         const MATCH_STATE_KEY = 'tbh_score_match_state';
@@ -1113,8 +1122,29 @@
                 beybladeP1, beybladeP2,
                 activeHistory: Array.from(document.querySelectorAll('.hud-btn.active-history')).map(el => el.id),
                 finLive: JSON.parse(JSON.stringify(finLive)),
+                // 再読み込みで WINNER 表示・戦績（RANK/BP/WR・決まり手率の母数）・大会ロゴが消えないよう一緒に保存する
+                winner: document.getElementById('win-display').classList.contains('show-win') ? winnerSide : null,
+                finBase: JSON.parse(JSON.stringify(finBase)),
+                stats: getStatsSnapshot(),
+                logoSrc: getLogoSnapshot(),
                 savedAt: Date.now()
             };
+        }
+        function getStatsSnapshot() {
+            const out = {};
+            [1, 2].forEach(p => {
+                const r = document.getElementById(`p${p}-val-rank`), b = document.getElementById(`p${p}-val-bp`), w = document.getElementById(`p${p}-val-wr`);
+                out[p] = { rank: r ? r.innerHTML : '', bp: b ? b.innerText : '', wr: w ? w.innerHTML : '' };
+            });
+            return out;
+        }
+        // ロゴが大きな画像データ（data:）の場合は localStorage を圧迫するので保存しない
+        function getLogoSnapshot() {
+            const img = document.getElementById('tournament-logo-img');
+            if (!img || img.style.display === 'none') return null;
+            const src = img.getAttribute('src') || '';
+            if (!src || src.length > 2000) return null;
+            return src;
         }
         // ★ベイ名の表示まわりの定数。restoreMatchState()（下で同期的に呼ばれる）が updateBeybladeBar を通るため、
         //   必ず restoreMatchState() の呼び出しより前で宣言すること。
@@ -1173,6 +1203,40 @@
                 beybladeP2 = st.beybladeP2;
                 try { updateBeybladeBar(2, st.beybladeP2); } catch (e) { console.warn('P2ベイ名の復元に失敗:', e); }
             }
+            // 戦績（RANK/BP/WR）と決まり手率の母数
+            try {
+                if (st.stats) {
+                    [1, 2].forEach(p => {
+                        const s = st.stats[p];
+                        if (!s) return;
+                        if (typeof s.rank === 'string') document.getElementById(`p${p}-val-rank`).innerHTML = s.rank;
+                        if (typeof s.bp === 'string') document.getElementById(`p${p}-val-bp`).innerText = s.bp;
+                        if (typeof s.wr === 'string') document.getElementById(`p${p}-val-wr`).innerHTML = s.wr;
+                    });
+                }
+                if (st.finBase) finBase = { 1: st.finBase[1] || null, 2: st.finBase[2] || null };
+                renderFinishRates(1); renderFinishRates(2);
+            } catch (e) { console.warn('戦績の復元に失敗:', e); }
+            // 大会ロゴ
+            try {
+                const logoImg = document.getElementById('tournament-logo-img');
+                if (logoImg && typeof st.logoSrc === 'string' && st.logoSrc) {
+                    logoImg.src = st.logoSrc;
+                    logoImg.style.display = 'block';
+                    tName1.style.display = 'none';
+                }
+            } catch (e) { console.warn('大会ロゴの復元に失敗:', e); }
+            // 決着後に再読み込みした場合は WINNER 表示も戻す（戻さないと点数ボタンだけが効かない状態になる）
+            try {
+                let w = (st.winner === 1 || st.winner === 2) ? st.winner : null;
+                if (!w && isFinished) w = (s1 >= limitFor(1)) ? 1 : (s2 >= limitFor(2)) ? 2 : null;
+                if (w) {
+                    finishGame(w);
+                    // フォント読み込み後に位置を測り直す
+                    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => positionWinDisplay());
+                    setTimeout(positionWinDisplay, 500);
+                }
+            } catch (e) { console.warn('WINNER表示の復元に失敗:', e); }
             updateStatusMsg('前回の進行状況を復元しました', 2000);
         }
         function cancelPendingAdvance() {
@@ -1187,6 +1251,7 @@
             if (!undoStack.length) { updateStatusMsg('UNDO: NO HISTORY', 1200); return; }
             nativeSend('matchEvent', { ev: 'undo' }); // アプリの素材保存モード用
             cancelPendingAdvance();
+            cancelDelayedWinAndComment();
             if (effectTimeout) { clearTimeout(effectTimeout); effectTimeout = null; }
             document.getElementById('effect-overlay').style.display = 'none';
             const flashEl = document.getElementById('xtreme-flash');
@@ -1215,11 +1280,22 @@
                 prev.activeHistory.forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('active-history'); });
             }
             if (!isFinished) document.getElementById('win-display').classList.remove('show-win');
+            if (!document.getElementById('win-display').classList.contains('show-win')) winnerSide = null;
             saveMatchState();
             updateStatusMsg('↩ UNDO', 1000);
         }
         restoreMatchState();
 
+        let camSaveTimer = null;
+        function saveCamTransform() {
+            if (camSaveTimer) { clearTimeout(camSaveTimer); camSaveTimer = null; }
+            try {
+                localStorage.setItem('tbh_cam_scale', currentScale); localStorage.setItem('tbh_cam_tx', currentTranslateX);
+                localStorage.setItem('tbh_cam_ty', currentTranslateY); localStorage.setItem('tbh_cam_rot', currentRotation);
+            } catch (e) {}
+        }
+        // 保存待ちのまま再読み込み・終了しても値が残るように
+        window.addEventListener('pagehide', () => { if (camSaveTimer) saveCamTransform(); });
         function applyTransforms() {
             // 映像が画面の外へずれて真っ黒になるのを防ぐ。拡大している分だけ動かせる（等倍なら動かない）。
             // 保存済みのずれた値も、起動時にここで画面内へ戻る（2026-11 に実機で映像が丸ごと画面外へ出ていた）
@@ -1240,8 +1316,9 @@
             } else {
                 replayVideo.style.transformOrigin = 'center center';
             }
-            localStorage.setItem('tbh_cam_scale', currentScale); localStorage.setItem('tbh_cam_tx', currentTranslateX);
-            localStorage.setItem('tbh_cam_ty', currentTranslateY); localStorage.setItem('tbh_cam_rot', currentRotation);
+            // 保存は指の動きのたびではなく、動きが止まってからまとめて1回（ピンチ・ドラッグ中の負荷を減らす）
+            if (camSaveTimer) clearTimeout(camSaveTimer);
+            camSaveTimer = setTimeout(saveCamTransform, 300);
             const zoomed = isReplayMode && replayZoomMult > 1;
             nativeSend('transform', { rot: currentRotation, scale: currentScale, tx: currentTranslateX, ty: currentTranslateY,
                 rscale: replayScale, ox: zoomed ? replayZoomOriginX : 50, oy: zoomed ? replayZoomOriginY : 50 });
@@ -1257,6 +1334,7 @@
             currentTranslateX = 0;
             currentTranslateY = 0;
             applyTransforms();
+            saveCamTransform();
             location.reload();
         }
 
@@ -1382,18 +1460,31 @@
             else if (cmd === 'P1_B') addScore(1, 2, 'BURST');
             else if (cmd === 'P1_O') addScore(1, 2, 'OVER');
             else if (cmd === 'P1_S') addScore(1, 1, 'SPIN');
-            else if (cmd === 'P1_MINUS') { s1 = Math.max(0, s1 - 1); document.getElementById('score1').innerText = s1; }
-            else if (cmd === 'P1_PLUS') { s1 = Math.min(clampLimitFor(1), s1 + 1); document.getElementById('score1').innerText = s1; }
+            else if (cmd === 'P1_MINUS') adjustScoreManually(1, -1);
+            else if (cmd === 'P1_PLUS') adjustScoreManually(1, +1);
             else if (cmd === 'P2_X') addScore(2, 3, 'XTREME');
             else if (cmd === 'P2_B') addScore(2, 2, 'BURST');
             else if (cmd === 'P2_O') addScore(2, 2, 'OVER');
             else if (cmd === 'P2_S') addScore(2, 1, 'SPIN');
-            else if (cmd === 'P2_MINUS') { s2 = Math.max(0, s2 - 1); document.getElementById('score2').innerText = s2; }
-            else if (cmd === 'P2_PLUS') { s2 = Math.min(clampLimitFor(2), s2 + 1); document.getElementById('score2').innerText = s2; }
+            else if (cmd === 'P2_MINUS') adjustScoreManually(2, -1);
+            else if (cmd === 'P2_PLUS') adjustScoreManually(2, +1);
+        }
+
+        // 管理アプリからの ±1 の手直し。UNDO で戻せるようにし、再読み込みで消えないよう保存する。
+        // 勝敗の判定はしない（点数の訂正用。WINNER は管理アプリの P1_WIN/P2_WIN か決まり手ボタンで出す）
+        function adjustScoreManually(p, delta) {
+            const cur = (p === 1) ? s1 : s2;
+            const next = Math.max(0, Math.min(clampLimitFor(p), cur + delta));
+            if (next === cur) return;
+            pushUndoSnapshot();
+            if (p === 1) s1 = next; else s2 = next;
+            document.getElementById('score' + p).innerText = next;
+            updateBattleCounterDisplay();
+            saveMatchState();
         }
 
         function isGameplayScoreCmd(cmd) {
-            return cmd.startsWith('P1_') || cmd.startsWith('P2_');
+            return typeof cmd === 'string' && (cmd.startsWith('P1_') || cmd.startsWith('P2_'));
         }
 
         if (replaySeekbar) {
@@ -1875,6 +1966,8 @@
             blurFocus();
             pushUndoSnapshot();
             cancelPendingAdvance();
+            cancelDelayedWinAndComment();
+            winnerSide = null;
             s1 = 0;
             s2 = 0;
             battleCount = 1;
@@ -1905,6 +1998,10 @@
             .replace(/"/g, '&quot;')
             .replace(/'/g, '&#39;');
         }
+        // innerHTML に入れる選手名などの文字列用（名前に & や < が入っても表示が崩れないように）
+        function escapeHtml(str) {
+          return (str == null) ? '' : escapeHtmlForComment(str);
+        }
         function showMatchComment(text, highlights) {
           const box = document.getElementById('match-comment-box');
           if (!box) return;
@@ -1931,7 +2028,7 @@
         function finishGame(p) {
             const winLabel = document.getElementById('win-display');
             const name = document.getElementById('name' + p).value;
-            winLabel.innerHTML = `<div class="win-bg-text">WIN</div><div class="win-fg-box"><span class="win-label">WINNER</span><span class="win-name" id="win-name-text">${name}</span></div>`;
+            winLabel.innerHTML = `<div class="win-bg-text">WIN</div><div class="win-fg-box"><span class="win-label">WINNER</span><span class="win-name" id="win-name-text">${escapeHtml(name)}</span></div>`;
             const len = name.length;
             const nameEl = document.getElementById('win-name-text');
             let sizeClass = 'win-name-sm';
@@ -1941,6 +2038,8 @@
             nameEl.classList.add(sizeClass);
             positionWinDisplay();
             winLabel.classList.add('show-win');
+            winnerSide = p;
+            saveMatchState();
         }
         // 勝敗表示を、左右の点数（score1/score2）の間・同じ段に収まる大きさで置く。
         // 点数と重ならず「2 WINNER ○○ 4」と一目で読めるようにし、点数の下は試合後コメント（画面下）用に空けておく。
@@ -2076,6 +2175,7 @@
 
         function formatRank(rank) {
             if (!rank || rank === "--" || rank === "-") return '<span class="rank-num rank-num-default">--</span>';
+            rank = String(rank);
             if (/^XF$/i.test(rank)) return "<span class=\"rank-gold\"><span class=\"rank-num\">X</span></span> <span class=\"rank-f\">F</span>";
             const m = rank.match(/^(\d+)F$/i);
             if (m) {
@@ -2087,7 +2187,7 @@
                 else if (n >= 40) cls = "rank-blue";
                 return "<span class=\"" + cls + "\"><span class=\"rank-num\">" + m[1] + "</span></span> <span class=\"rank-f\">F</span>";
             }
-            return '<span class="rank-num rank-num-default">' + rank + '</span>';
+            return '<span class="rank-num rank-num-default">' + escapeHtml(rank) + '</span>';
         }
 
         function adjustNameFontSize(id) {
@@ -2105,6 +2205,7 @@
         }
 
         function executeCommand(cmd) {
+            if (typeof cmd !== 'string') return; // cmd の無いメッセージで止まらないように
             // ★修正：タッグ戦アプリからの "reset" コマンドも許容するように変更
             if (cmd === 'SYS_RESET' || cmd === 'reset') { resetGame(); return; }
             if (cmd === 'SYS_RELOAD') { reloadWithCameraReset(); return; }
@@ -2112,8 +2213,9 @@
               // 決まり手エフェクト表示中（2秒）は遅延してWIN表示する
               const winEl = document.getElementById('win-display');
               const alreadyShowing = winEl && winEl.classList.contains('show-win');
+              if (winDelayTimeout) { clearTimeout(winDelayTimeout); winDelayTimeout = null; }
               if (!alreadyShowing) {
-                setTimeout(() => finishGame(1), 2200);
+                winDelayTimeout = setTimeout(() => { winDelayTimeout = null; finishGame(1); }, 2200);
               } else {
                 finishGame(1);
               }
@@ -2122,15 +2224,19 @@
             if (cmd === 'P2_WIN') {
               const winEl = document.getElementById('win-display');
               const alreadyShowing = winEl && winEl.classList.contains('show-win');
+              if (winDelayTimeout) { clearTimeout(winDelayTimeout); winDelayTimeout = null; }
               if (!alreadyShowing) {
-                setTimeout(() => finishGame(2), 2200);
+                winDelayTimeout = setTimeout(() => { winDelayTimeout = null; finishGame(2); }, 2200);
               } else {
                 finishGame(2);
               }
               return;
             }
             if (cmd === 'SYS_HIDE_WIN') {
+              cancelDelayedWinAndComment();
               document.getElementById('win-display').classList.remove('show-win');
+              winnerSide = null;
+              saveMatchState();
               return;
             }
             if (cmd === 'SYS_WIN_MODE_2') {
@@ -2199,6 +2305,7 @@
                 if (cmd === 'TIMER_30') toggleTimer(30); // 切替ボタンの秒数に関係なく30秒（作動中なら停止）
                 if (cmd === 'TIMER_STOP' && isCountingDown) { clearInterval(timerInterval); isCountingDown = false; document.getElementById('effect-overlay').style.display = 'none'; } // 作動中のときだけ止める
                 if (cmd === 'SYS_SWAP') {
+                    pushUndoSnapshot(); // UNDO で入れ替え前に戻せるように
                     const n1 = document.getElementById('name1'), n2 = document.getElementById('name2');
                     const tempName = n1.value; n1.value = n2.value; n2.value = tempName;
                     const tempScore = s1; s1 = s2; s2 = tempScore;
@@ -2211,6 +2318,18 @@
                     const tmpBase = finBase[1]; finBase[1] = finBase[2]; finBase[2] = tmpBase;
                     const tmpLive = finLive[1]; finLive[1] = finLive[2]; finLive[2] = tmpLive;
                     renderFinishRates(1); renderFinishRates(2);
+                    // 取った決まり手ボタンの点灯も左右で入れ替える
+                    ['xtreme', 'burst', 'over', 'spin'].forEach(k => {
+                        const b1 = document.getElementById('p1-btn-' + k), b2 = document.getElementById('p2-btn-' + k);
+                        if (!b1 || !b2) return;
+                        const a1 = b1.classList.contains('active-history'), a2 = b2.classList.contains('active-history');
+                        b1.classList.toggle('active-history', a2);
+                        b2.classList.toggle('active-history', a1);
+                    });
+                    // 大将戦ハンデで勝利点が左右で違う場合は、それも入れ替える
+                    if (isWinLimitAsym()) {
+                        applyWinLimits(winScoreLimit2, winScoreLimit);
+                    }
                     // ベイブレード名も入れ替え
                     const tempBey = beybladeP1; beybladeP1 = beybladeP2; beybladeP2 = tempBey;
                     if (allBeysList) allBeysList = { 1: allBeysList[2], 2: allBeysList[1] };
@@ -2292,6 +2411,7 @@
 
         function initPeer() {
             peer.on('open', (id) => {
+                reconnectDelay = 2000; // 繋がったら繋ぎ直しの間隔を元に戻す
                 document.getElementById('link-text').innerText = "LINK CODE: " + linkCode;
                 document.getElementById('link-dot').classList.remove('connected');
             });
@@ -2306,6 +2426,8 @@
                 conn.on('open', updateLinkStatus); // conn.openはこの時点ではまだfalseのことがあるため
 
                 conn.on('data', (data) => {
+                    // 想定外のデータ（空・文字列など）は無視する
+                    if (!data || typeof data !== 'object') return;
                     if (data.type === 'REMOTE_CMD') {
                         executeCommand(data.cmd);
                     }
@@ -2359,8 +2481,9 @@
                         // ▼ P1_WIN/P2_WINと同じ「決まり手演出中は2200ms遅延」に合わせる
                         const winEl = document.getElementById('win-display');
                         const alreadyShowing = winEl && winEl.classList.contains('show-win');
+                        if (commentDelayTimeout) { clearTimeout(commentDelayTimeout); commentDelayTimeout = null; }
                         if (!alreadyShowing) {
-                            setTimeout(() => showMatchComment(data.comment, data.highlights), 2200);
+                            commentDelayTimeout = setTimeout(() => { commentDelayTimeout = null; showMatchComment(data.comment, data.highlights); }, 2200);
                         } else {
                             showMatchComment(data.comment, data.highlights);
                         }
@@ -2388,8 +2511,10 @@
                     else if (data.type === 'SET_MATCH') {
                         // 新しい試合のセットでデッキ全体表示は終了する
                         hideAllBeys();
-                        document.getElementById('name1').value = data.p1;
-                        document.getElementById('name2').value = data.p2;
+                        // 前の試合の遅れて出る WINNER・コメントを取り消す
+                        cancelDelayedWinAndComment();
+                        document.getElementById('name1').value = (data.p1 == null) ? '' : String(data.p1);
+                        document.getElementById('name2').value = (data.p2 == null) ? '' : String(data.p2);
                         adjustNameFontSize('name1');
                         adjustNameFontSize('name2');
                         
@@ -2495,14 +2620,45 @@
 
             peer.on('disconnected', () => {
                 document.getElementById('link-dot').classList.remove('connected');
-                peer.reconnect();
+                scheduleReconnect();
             });
 
             peer.on('error', (err) => {
                 console.error('PeerJS error:', err);
                 document.getElementById('link-dot').classList.remove('connected');
                 document.getElementById('link-text').innerText = 'ERROR: ' + (err.type || err.message || 'PEER ERR');
+                // 回線・サーバー系のエラーは間をあけて繋ぎ直す（個別の接続のエラーはここでは扱わない）
+                if (['network', 'socket-error', 'socket-closed', 'server-error', 'unavailable-id', 'disconnected'].includes(err && err.type)) {
+                    scheduleReconnect();
+                }
             });
+        }
+
+        // 回線が切れたときの繋ぎ直し。
+        // 以前は切れた直後に1回だけ reconnect() していたため、回線が戻る前は失敗→即再試行を繰り返していた。
+        // また、起動時にオフラインだと peer が破棄（destroyed）され、再読み込みするまで繋がらなかった。
+        // 2秒から倍々に間をあけ（最大30秒）、破棄されていれば同じ接続コードで作り直す
+        let reconnectTimer = null;
+        let reconnectDelay = 2000;
+        const RECONNECT_DELAY_MAX = 30000;
+        function scheduleReconnect() {
+            if (reconnectTimer) return;
+            document.getElementById('link-text').innerText = 'RECONNECTING... (' + Math.round(reconnectDelay / 1000) + 's)';
+            reconnectTimer = setTimeout(() => {
+                reconnectTimer = null;
+                reconnectDelay = Math.min(reconnectDelay * 2, RECONNECT_DELAY_MAX);
+                try {
+                    if (peer.destroyed) {
+                        peer = new Peer(peerId);
+                        initPeer();
+                    } else if (peer.disconnected) {
+                        peer.reconnect();
+                    }
+                } catch (e) {
+                    console.error('PeerJS reconnect failed:', e);
+                    scheduleReconnect();
+                }
+            }, reconnectDelay);
         }
         initPeer();
 
@@ -2657,16 +2813,16 @@
               if (!stats) return '';
               const power = (stats.power != null) ? Number(stats.power).toLocaleString() : '-';
               const winText = (myWins != null) ? `${myWins}win` : '-';
-              const y = (v) => `<span class="nb-stats-num">${v}</span>`;
+              const y = (v) => `<span class="nb-stats-num">${escapeHtml(v)}</span>`;
               return `<div class="nb-stats-line">Rank ${y(stats.rank || '-')}/BP ${y(power)}/VS ${y(winText)}</div>`;
             };
             const mkPlayerHtml = (name, members, stats, myWins) => {
-              const solo = !members || members.length === 0;
+              const solo = !Array.isArray(members) || members.length === 0;
               const memberLine = !solo
-                ? `<div class="nb-member-fit">${members.join('　/　')}</div>`
+                ? `<div class="nb-member-fit">${members.map(escapeHtml).join('　/　')}</div>`
                 : '';
               const soloCls = solo ? ' nb-solo' : '';
-              return `<div class="nb-name-fit${soloCls}">${name}</div>${memberLine}${mkStatsLine(stats, myWins)}`;
+              return `<div class="nb-name-fit${soloCls}">${escapeHtml(name)}</div>${memberLine}${mkStatsLine(stats, myWins)}`;
             };
             document.getElementById('nb-p1').innerHTML = mkPlayerHtml(p1, p1members, p1Stats, h2hP1Wins);
             document.getElementById('nb-p2').innerHTML = mkPlayerHtml(p2, p2members, p2Stats, h2hP2Wins);
@@ -2757,7 +2913,10 @@
             const box = document.getElementById('qr-announce-box');
             if (box) {
                 box.innerHTML = '';
-                new QRCode(box, { text: url, width: 400, height: 400, colorDark: '#000000', colorLight: '#ffffff' });
+                if (typeof QRCode === 'undefined') {
+                    // オフラインで QR ライブラリ（CDN）が読めなかった場合は URL を文字で出す
+                    box.textContent = String(url || '');
+                } else new QRCode(box, { text: url, width: 400, height: 400, colorDark: '#000000', colorLight: '#ffffff' });
             }
             const overlay = document.getElementById('qr-announce-overlay');
             if (overlay) overlay.classList.remove('hidden');
