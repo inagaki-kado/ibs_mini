@@ -38,6 +38,8 @@ OBS用HUDディスプレイ（**受信専用**・Ver.34）。管理アプリか�
 - `localStorage` キー: `tbh_score_match_state`（大会アプリのキーとは完全に別系統）
 - 保存内容: スコア・試合数・選手名・勝利ポイントモード・ベイブレード名・戦績（RANK/BP/WR と決まり手率の母数 `finBase`）・大会ロゴ（`data:` の大きな画像は除く）・WINNER を出している側（`winner`）
 - **決着後に再読み込みしたら WINNER 表示も戻す**（戻さないと「決着済み」だけが残り、点数ボタンが効かなくなる）
+- **復元中は保存しない**（`isRestoringState`）。保存すると `savedAt` が更新され、再読み込みのたびに3時間の期限が延びて前回大会の WINNER が残り続ける
+- WINNER を出したら（決まり手ボタン・`P1_WIN`/`P2_WIN` のどちらでも）「決着済み」（`isFinished`）にする
 - 管理アプリからの ±1（`P1_PLUS` 等）も UNDO に積み、保存する。勝敗の判定はしない（点数の訂正用）
 - `saveMatchState()` が各操作時に保存、`restoreMatchState()` が起動時に復元
 - **保存から3時間（`MATCH_STATE_MAX_AGE_MS`）を超えた場合は復元せず破棄する**
@@ -49,6 +51,8 @@ OBS用HUDディスプレイ（**受信専用**・Ver.34）。管理アプリか�
 - `undoStack` にスナップショットを積み、直近 `UNDO_LIMIT`（20件）まで巻き戻せる
 - `pushUndoSnapshot()` で保存、`undoLastAction()` で復元
 - ボタンは画面右下（stats と winpoint の間）に配置
+- UNDO では点数・勝利点・決まり手の点灯に加え、選手名・ベイ名・戦績・WINNER 表示も戻す（`SYS_SWAP` の取り消しで左右がちぐはぐにならないように）
+- `P1_WIN`/`P2_WIN`・`SYS_SWAP`・管理アプリからの ±1 も UNDO に積む
 - `undoStack` は localStorage に保存しない（メモリ内のみ・リロードで消える）
 
 ### リプレイ

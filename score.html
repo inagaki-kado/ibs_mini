@@ -1156,12 +1156,20 @@
         const BEY_BOX_MAX_H = 64;
         const BEY_FONT_MAX = 24, BEY_FONT_ONE_LINE_MIN = 14, BEY_FONT_MIN = 8;
 
+        // 起動時の復元中は保存しない。保存すると savedAt が今の時刻に更新され、
+        // 再読み込みのたびに「3時間で破棄」の期限が延びて前回大会の表示が残り続けるため
+        var isRestoringState = false;
         function saveMatchState() {
+            if (isRestoringState) return;
             try { localStorage.setItem(MATCH_STATE_KEY, JSON.stringify(getMatchStateSnapshot())); } catch (e) {}
         }
         // 保存から3時間以上経過している場合は「前回大会」のデータとみなし復元しない（翌週大会での事故防止）
         const MATCH_STATE_MAX_AGE_MS = 3 * 60 * 60 * 1000;
         function restoreMatchState() {
+            isRestoringState = true;
+            try { restoreMatchStateInner(); } finally { isRestoringState = false; }
+        }
+        function restoreMatchStateInner() {
             let raw;
             try { raw = localStorage.getItem(MATCH_STATE_KEY); } catch (e) { return; }
             if (!raw) return;
@@ -1235,6 +1243,10 @@
                     // フォント読み込み後に位置を測り直す
                     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => positionWinDisplay());
                     setTimeout(positionWinDisplay, 500);
+                    // 回線が遅くフォントや画像の読み込みが長引いた場合に備え、ページの読み込み完了時にも測り直す
+                    window.addEventListener('load', () => {
+                        if (document.getElementById('win-display').classList.contains('show-win')) positionWinDisplay();
+                    });
                 }
             } catch (e) { console.warn('WINNER表示の復元に失敗:', e); }
             updateStatusMsg('前回の進行状況を復元しました', 2000);
@@ -1279,8 +1291,30 @@
             if (Array.isArray(prev.activeHistory)) {
                 prev.activeHistory.forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('active-history'); });
             }
-            if (!isFinished) document.getElementById('win-display').classList.remove('show-win');
-            if (!document.getElementById('win-display').classList.contains('show-win')) winnerSide = null;
+            // 選手名・ベイ名・戦績も戻す（SYS_SWAP の取り消しで左右がちぐはぐにならないように）
+            try {
+                if (typeof prev.name1 === 'string') { document.getElementById('name1').value = prev.name1; adjustNameFontSize('name1'); }
+                if (typeof prev.name2 === 'string') { document.getElementById('name2').value = prev.name2; adjustNameFontSize('name2'); }
+                if (typeof prev.beybladeP1 === 'string' && prev.beybladeP1 !== beybladeP1) { beybladeP1 = prev.beybladeP1; updateBeybladeBar(1, beybladeP1); }
+                if (typeof prev.beybladeP2 === 'string' && prev.beybladeP2 !== beybladeP2) { beybladeP2 = prev.beybladeP2; updateBeybladeBar(2, beybladeP2); }
+                if (prev.stats) {
+                    [1, 2].forEach(p => {
+                        const s = prev.stats[p];
+                        if (!s) return;
+                        if (typeof s.rank === 'string') document.getElementById(`p${p}-val-rank`).innerHTML = s.rank;
+                        if (typeof s.bp === 'string') document.getElementById(`p${p}-val-bp`).innerText = s.bp;
+                        if (typeof s.wr === 'string') document.getElementById(`p${p}-val-wr`).innerHTML = s.wr;
+                    });
+                }
+                if (prev.finBase) { finBase = { 1: prev.finBase[1] || null, 2: prev.finBase[2] || null }; renderFinishRates(1); renderFinishRates(2); }
+            } catch (e) { console.warn('UNDO: 選手情報の復元に失敗:', e); }
+            // WINNER 表示も取り消し前の状態に合わせる
+            if (prev.winner === 1 || prev.winner === 2) {
+                finishGame(prev.winner);
+            } else {
+                document.getElementById('win-display').classList.remove('show-win');
+                winnerSide = null;
+            }
             saveMatchState();
             updateStatusMsg('↩ UNDO', 1000);
         }
@@ -2039,6 +2073,8 @@
             positionWinDisplay();
             winLabel.classList.add('show-win');
             winnerSide = p;
+            // 管理アプリの P1_WIN/P2_WIN で出した場合も「決着済み」にする（WINNER 表示中に点数ボタンが効かないように）
+            isFinished = true;
             saveMatchState();
         }
         // 勝敗表示を、左右の点数（score1/score2）の間・同じ段に収まる大きさで置く。
@@ -2127,8 +2163,9 @@
         function blurFocus() { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); }
 
         function formatRate(rateStr) {
-            if (!rateStr) return '--%';
-            return rateStr.replace(/(\.\d+)/, '<span style="font-size: 11px;">$1</span>');
+            if (rateStr == null || rateStr === '') return '--%';
+            // 数値で届いても止まらないよう文字列にし、innerHTML に入れるのでエスケープする
+            return escapeHtml(String(rateStr)).replace(/(\.\d+)/, '<span style="font-size: 11px;">$1</span>');
         }
 
         function formatFinPct(v) {
@@ -2214,6 +2251,10 @@
               const winEl = document.getElementById('win-display');
               const alreadyShowing = winEl && winEl.classList.contains('show-win');
               if (winDelayTimeout) { clearTimeout(winDelayTimeout); winDelayTimeout = null; }
+              // 直前の得点の「NEXT to BATTLE」が WINNER の上に出ないよう取り消す
+              cancelPendingAdvance();
+              // UNDO 1回で WINNER を取り消せるように
+              if (!alreadyShowing) pushUndoSnapshot();
               if (!alreadyShowing) {
                 winDelayTimeout = setTimeout(() => { winDelayTimeout = null; finishGame(1); }, 2200);
               } else {
@@ -2225,6 +2266,10 @@
               const winEl = document.getElementById('win-display');
               const alreadyShowing = winEl && winEl.classList.contains('show-win');
               if (winDelayTimeout) { clearTimeout(winDelayTimeout); winDelayTimeout = null; }
+              // 直前の得点の「NEXT to BATTLE」が WINNER の上に出ないよう取り消す
+              cancelPendingAdvance();
+              // UNDO 1回で WINNER を取り消せるように
+              if (!alreadyShowing) pushUndoSnapshot();
               if (!alreadyShowing) {
                 winDelayTimeout = setTimeout(() => { winDelayTimeout = null; finishGame(2); }, 2200);
               } else {
@@ -2245,6 +2290,8 @@
               winScoreLimit2 = null;
               winPointMode2 = '=';
               updateWinPointButtons();
+              updateBattleCounterDisplay();
+              saveMatchState();
               return;
             }
             if (cmd === 'SYS_TOGGLE_WINPOINT') {
@@ -2330,6 +2377,17 @@
                     if (isWinLimitAsym()) {
                         applyWinLimits(winScoreLimit2, winScoreLimit);
                     }
+                    // 決着後の入れ替えでは、WINNER を出している側も入れ替える（再読み込みで反対側の名前が出ないように）
+                    const winShown = document.getElementById('win-display').classList.contains('show-win');
+                    if (winShown && (winnerSide === 1 || winnerSide === 2)) {
+                        winnerSide = (winnerSide === 1) ? 2 : 1;
+                        finishGame(winnerSide);
+                    } else if (isFinished && pendingAdvanceTimeout) {
+                        // 決着の得点から2.5秒の間に入れ替えた場合、待っている WINNER 表示を入れ替え後の勝者で出し直す
+                        cancelPendingAdvance();
+                        const w = (s1 >= limitFor(1)) ? 1 : 2;
+                        pendingAdvanceTimeout = setTimeout(() => { pendingAdvanceTimeout = null; finishGame(w); }, 1500);
+                    }
                     // ベイブレード名も入れ替え
                     const tempBey = beybladeP1; beybladeP1 = beybladeP2; beybladeP2 = tempBey;
                     if (allBeysList) allBeysList = { 1: allBeysList[2], 2: allBeysList[1] };
@@ -2411,7 +2469,9 @@
 
         function initPeer() {
             peer.on('open', (id) => {
-                reconnectDelay = 2000; // 繋がったら繋ぎ直しの間隔を元に戻す
+                // 繋がったら、待っている繋ぎ直しを止め、間隔を元に戻す
+                if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+                reconnectDelay = 2000;
                 document.getElementById('link-text').innerText = "LINK CODE: " + linkCode;
                 document.getElementById('link-dot').classList.remove('connected');
             });
@@ -2653,6 +2713,9 @@
                         initPeer();
                     } else if (peer.disconnected) {
                         peer.reconnect();
+                    } else if (!peer.open) {
+                        // まだ接続の途中。繋がれば open で止まり、失敗すれば disconnected で続くが、念のため次も予約しておく
+                        scheduleReconnect();
                     }
                 } catch (e) {
                     console.error('PeerJS reconnect failed:', e);
