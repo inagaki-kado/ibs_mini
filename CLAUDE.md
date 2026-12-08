@@ -124,7 +124,7 @@
 | `souatari.html` | 総当たりリーグ管理 | 青 `#0ea5e9` |
 | `freebattle.html` | フリー対戦管理 | オレンジ `#fb923c` |
 | `block.html` | ブロック戦子機（スタジアム担当者用） | 緑 `#22c55e` |
-| `score.html` | OBS用HUDディスプレイ（受信専用・Ver.34） | — |
+| `score.html` | OBS用HUDディスプレイ（受信専用・Ver.35） | — |
 | `player_stats.html` | ブレーダー統計ポータル（Google Sheets連携） | 緑 `#00ff88` |
 | `lottery.html` | 抽選アプリ | — |
 | `spectator.html` | 観客向け表示 | — |
@@ -170,8 +170,7 @@
   `https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js`
 
 ### score.html 専用
-- **Chakra Petch** (Google Fonts) — スコアボード用
-- **DSEG7 Classic** — `./font/DSEG7Classic-BoldItalic.ttf`（7セグスコア表示）
+- **Chakra Petch** (Google Fonts) — 英数字すべて。スコアの数字は同梱の `./font/ChakraPetch-BoldItalic.ttf`（Ver.35〜。Orbitron・DSEG7 は使わない）
 - **FontAwesome 6.5.0** (CDN)
 
 ### player_stats.html 専用
