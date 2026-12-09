@@ -3289,7 +3289,7 @@
    ]
   ]
  },
- "generated": "2026-12-09 11:45",
+ "generated": "2026-12-09 11:57",
  "period": [
   "2025/10/18",
   "2026/12/05"
@@ -3299,6 +3299,6 @@
   "battles": 586,
   "matches": 1138,
   "decks": 442,
-  "battles_missing": 153
+  "battles_missing": 29
  }
 }
