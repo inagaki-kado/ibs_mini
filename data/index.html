@@ -282,7 +282,8 @@ details summary{cursor:pointer;color:var(--act);font-weight:500;margin-top:10px}
     <div class="fg"><span style="white-space:nowrap">スタジアム</span>
     <div class="seg" id="f-inf" style="white-space:nowrap">
       <button data-v="0" aria-pressed="true">エクストリーム</button>
-      <button data-v="1" aria-pressed="false">＋インフィニティ</button>
+      <button data-v="2" aria-pressed="false">インフィニティ</button>
+      <button data-v="1" aria-pressed="false">両方</button>
     </div></div>
     <div class="fg"><span>対象</span>
     <div class="seg" id="f-top" style="white-space:nowrap">
@@ -331,7 +332,8 @@ const norm=s=>String(s||'').normalize('NFKC').toLowerCase()
 
 let RAW, D, EV={};
 const state={scope:'all',period:'3',inf:'0',top:'0'};  // 最初は直近3か月・エクストリームだけ（CEO 2026-12-09）
-const stadiumOk=e=>state.inf==='1'||e.stadium!=='インフィニティ';
+/* inf: 0＝エクストリームだけ／2＝インフィニティだけ／1＝両方（1は前からのリンクのため番号を変えない） */
+const stadiumOk=e=>state.inf==='1'||(state.inf==='2'?e.stadium==='インフィニティ':e.stadium!=='インフィニティ');
 /* 入賞者（優勝〜4位）に絞るとき：その順位が記録されている大会だけ。1〜4が付くのは入賞者の側 */
 const topOn=()=>state.top==='1';
 const isTop=v=>v!==''&&v!=null&&+v>=1&&+v<=4;
@@ -923,7 +925,7 @@ function pageFinish(){
   ${finLegend()}
   <div class="grid g2">
     <div class="card"><h2>1本を取った側のビットのタイプ</h2><p class="sub">ビットのタイプは公式の分類</p>${stack(groupFin(won,s=>s.bitType))}</div>
-    <div class="card"><h2>スタジアム別</h2><p class="sub">試合ごとの記録のうち、決まり手が書かれている試合から</p>${stack(stRows)}${stRows.length===1?`<p class="note">この期間では${esc(stRows[0].label)}スタジアムの記録のみです（${state.inf==='1'?'［全期間］':'［＋インフィニティ］と［全期間］'}に切り替えると他のスタジアムと比較できます）</p>`:''}</div>
+    <div class="card"><h2>スタジアム別</h2><p class="sub">試合ごとの記録のうち、決まり手が書かれている試合から</p>${stack(stRows)}${stRows.length===1?`<p class="note">この期間では${esc(stRows[0].label)}スタジアムの記録のみです（${[state.inf!=='1'?'［スタジアム］の「両方」':'',state.period!=='all'?'［全期間］':''].filter(Boolean).join('や')||'他の期間'}に切り替えると他のスタジアムと比較できます）</p>`:''}</div>
   </div>
   <div class="card"><h2>1本を取った側のビット</h2><p class="sub">15本以上のビット。名前を押すと詳細</p>${stack(groupFin(won,s=>s.bit,k=>pHref('bit',k)),15)}</div>
   <div class="card"><h2>1本を取った側のブレード</h2><p class="sub">15本以上のブレード</p>${stack(groupFin(won,s=>s.blade,k=>pHref('blade',k)),15)}</div>
@@ -1097,7 +1099,7 @@ sg.addEventListener('click',()=>{sg.style.display='none';qi.value=''});
 
 /* ============ 画面の切り替え ============ */
 const periodTxt=()=>state.period==='all'?'全期間':`直近${state.period}か月（${(D.from||'').replace(/-/g,'/')}〜）`;
-const scopeTxt=()=>(state.scope==='own'?'板橋主催と対抗戦':'全大会')+(state.inf==='1'?'・インフィニティを含む':'・エクストリーム')+(topOn()?'・入賞者（上位4名）のみ':'');
+const scopeTxt=()=>(state.scope==='own'?'板橋主催と対抗戦':'全大会')+({'1':'・エクストリームとインフィニティ','2':'・インフィニティ'}[state.inf]||'・エクストリーム')+(topOn()?'・入賞者（上位4名）のみ':'');
 function syncSeg(){
   document.querySelectorAll('#f-scope button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===state.scope));
   document.querySelectorAll('#f-period button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===state.period));
@@ -1127,7 +1129,7 @@ function route(){
   let ch=false;
   if(['all','own'].includes(pr.get('s'))&&pr.get('s')!==state.scope){state.scope=pr.get('s');ch=true}
   if(['all','6','3'].includes(pr.get('t'))&&pr.get('t')!==state.period){state.period=pr.get('t');ch=true}
-  if(['0','1'].includes(pr.get('inf'))&&pr.get('inf')!==state.inf){state.inf=pr.get('inf');ch=true}
+  if(['0','1','2'].includes(pr.get('inf'))&&pr.get('inf')!==state.inf){state.inf=pr.get('inf');ch=true}
   if(['0','1'].includes(pr.get('top'))&&pr.get('top')!==state.top){state.top=pr.get('top');ch=true}
   if(ch){applyFilters();}
   syncSeg();
