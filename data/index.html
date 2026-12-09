@@ -180,6 +180,22 @@ details summary{cursor:pointer;color:var(--text);font-weight:500;margin-top:10px
   .tabs::after{display:block}
   .fin{font-size:12px}
 }
+
+/* 勢力図・順位・VS */
+.map svg{width:100%;height:auto;display:block;font-family:'Noto Sans JP'}
+.rank{font-family:var(--num);font-weight:700;font-size:13px;color:var(--faint);margin-right:8px}
+.bcard.top{border-color:rgba(0,153,221,.55)}.bcard.top .rank{font-size:26px;color:var(--blue);line-height:1}
+.chg{font-size:11.5px;border:1px solid var(--line2);border-radius:99px;padding:1px 8px;color:var(--dim);white-space:nowrap}
+.chg.up{color:#4cc4ff;border-color:rgba(0,153,221,.6)}
+.vs{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:20px 20px 18px;margin:16px 0}
+.vs .names{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;font-weight:700;font-size:20px}
+.vs .names span:last-child{text-align:right}.vs .names i{font-style:italic;font-family:var(--num);font-size:30px;color:var(--faint)}
+.vs .pcts{display:flex;justify-content:space-between;font-family:var(--num);font-weight:700;font-size:54px;line-height:1.15;margin-top:6px}
+.vs .pcts span:first-child{color:#1aa9ea}.vs .pcts span:last-child{color:var(--neg)}
+.vs .tug{display:flex;height:22px;gap:3px;transform:skewX(-18deg);margin:6px 8px 12px;position:relative}
+.vs .tug b{display:block;height:100%}
+.vs .pts{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 28px;align-items:baseline;font-size:14px}.vs .pts strong{font-size:16px}
+@media(max-width:560px){.vs .pts{flex-direction:column;align-items:center}.vs .names{font-size:15px}.vs .pcts{font-size:40px}}
 </style>
 </head>
 <body>
@@ -456,6 +472,68 @@ function sortable(tableId,rows,cols,init,rowHref){
 /* ============ ページ ============ */
 const V=document.getElementById('view');
 
+/* ===== 勢力図・順位と増減・VS ===== */
+function envMap(rows){
+  const r=rows.filter(b=>b.decks>0&&b.nm>=15);
+  if(r.length<3)return '';
+  const narrow=innerWidth<600,W=narrow?400:900,H=narrow?440:470,L=44,Rr=16,T=16,B=40;
+  const xm=Math.ceil(Math.max(...r.map(b=>b.share))*10)/10;
+  const x=v=>L+(W-L-Rr)*Math.sqrt(v/xm);
+  const lim=Math.log2(2),y=q=>T+(H-T-B)*(1-(Math.max(-lim,Math.min(lim,Math.log2(q)))+lim)/(2*lim));
+  let g='';
+  [0.5,0.7,1,1.4,2].forEach(q=>{g+=`<line x1="${L}" x2="${W-Rr}" y1="${y(q)}" y2="${y(q)}" stroke="${q===1?'var(--dim)':'var(--line)'}"/><text x="${L-8}" y="${y(q)+4}" fill="var(--faint)" font-size="11" text-anchor="end">${q.toFixed(1)}</text>`});
+  [0,.1,.2,.4,.6,.8,1].filter(v=>v<=xm).forEach(v=>{g+=`<text x="${x(v)}" y="${H-22}" fill="var(--faint)" font-size="11" text-anchor="middle">${v*100}%</text>`});
+  g+=`<text x="${W-Rr}" y="${H-4}" fill="var(--dim)" font-size="12" text-anchor="end">使われている →</text><text x="${L+4}" y="${T+12}" fill="var(--dim)" font-size="12">↑ 点で上回る</text><text x="${L+4}" y="${H-B-8}" fill="var(--dim)" font-size="12">↓ 点で下回る</text>`;
+  const placed=[],pts=r.map(b=>({b,q:ratio(b.gp,b.lp),cx:x(b.share),rad:4+Math.sqrt(b.nm)*(narrow?.9:1.25)})).sort((a,c)=>c.b.nm-a.b.nm);
+  pts.forEach(p=>{p.cy=y(p.q)});
+  let dots='',labs='';
+  const ov=(p,q)=>Math.max(0,Math.min(p[2],q[2])-Math.max(p[0],q[0]))*Math.max(0,Math.min(p[3],q[3])-Math.max(p[1],q[1]));
+  const circles=pts.map(o=>[o.cx-o.rad,o.cy-o.rad,o.cx+o.rad,o.cy+o.rad]);
+  pts.forEach(p=>{
+    const col=p.q>=1?'#0099dd':'#d6457a';
+    dots+=`<a href="${pHref('blade',p.b.name)}"><circle cx="${p.cx}" cy="${p.cy}" r="${p.rad}" fill="${col}" fill-opacity=".45" stroke="${col}" stroke-width="1.5" data-tip="${esc(p.b.name)}\n採用率 ${Math.round(p.b.share*100)}%\nレシオ ${ratioTxt(p.b.gp,p.b.lp)}（${p.b.nm}本）"/></a>`;
+  });
+  const fs=narrow?11:12.5;
+  pts.forEach(p=>{
+    const w=[...p.b.name].reduce((a,ch)=>a+(ch.charCodeAt(0)<256?.6:1),0)*fs*.98+4,h=fs+3;
+    let best=null;
+    [3,14,28,46].forEach((gap,gi)=>{
+      const r=p.rad+gap,d=r*.72;
+      [[p.cx+r,p.cy-h/2],[p.cx-r-w,p.cy-h/2],[p.cx-w/2,p.cy-r-h],[p.cx-w/2,p.cy+r],
+       [p.cx+d,p.cy-d-h],[p.cx+d,p.cy+d],[p.cx-d-w,p.cy-d-h],[p.cx-d-w,p.cy+d]].forEach(([a,b],ci)=>{
+        const box=[a,b,a+w,b+h];
+        let c=placed.reduce((m,q)=>m+ov(box,q)*3,0)+circles.reduce((m,q)=>m+ov(box,q),0);
+        if(a<L||a+w>W-2||b<2||b+h>H-B)c+=1e6;
+        c+=gi*20+ci;
+        if(!best||c<best.c)best={c,box,gi};
+      });
+    });
+    placed.push(best.box);
+    const [a,b]=best.box;
+    if(best.gi>0){const tx=Math.max(a,Math.min(p.cx,a+w)),ty=Math.max(b,Math.min(p.cy,b+h)),an=Math.atan2(ty-p.cy,tx-p.cx);
+      labs+=`<line x1="${p.cx+Math.cos(an)*p.rad}" y1="${p.cy+Math.sin(an)*p.rad}" x2="${tx}" y2="${ty}" stroke="var(--faint)"/>`}
+    labs+=`<text x="${a+2}" y="${b+fs}" fill="var(--text)" font-size="${fs}" font-weight="500" style="paint-order:stroke;stroke:var(--bg2);stroke-width:3px">${esc(p.b.name)}</text>`;
+  });
+  return `<div class="card map"><h2>ブレードの勢力図</h2><p class="sub">${periodTxt()}・${scopeTxt()}。右ほど多くのデッキに入り、上ほど点で上回っています（レシオ1.0が五分）。円の大きさは本数。15本以上のブレードだけです。</p><svg viewBox="0 0 ${W} ${H}">${g}${dots}${labs}</svg></div>`;
+}
+function change(name){
+  if(state.period==='all'||!D.from)return '';
+  const t=new Date(D.from);t.setMonth(t.getMonth()-(+state.period));const pf=t.toISOString().slice(0,10);
+  const ds=D.decksAll.filter(k=>k.d.replace(/\//g,'-')>=pf&&k.d.replace(/\//g,'-')<D.from);
+  if(ds.length<20)return '';
+  const nd=D.decks.length,now=D.decks.filter(k=>k.beys.includes(name)).length/nd,bef=ds.filter(k=>k.beys.includes(name)).length/ds.length;
+  const d=Math.round(now*100)-Math.round(bef*100);
+  return `<span class="chg ${d>0?'up':''}">前の${state.period}か月より ${d>0?'▲':d<0?'▼':'±'}${Math.abs(d)}pt</span>`;
+}
+function vsPanel(a,b,st){
+  if(!a||!b||!st.n||a===b)return '';
+  const w=Math.round(100*st.took/st.n),q=ratio(st.gp,st.lp);
+  const msg=st.n<MIN_N?'本数が少ないので参考値です':q>1.0001?`点でも <strong class="up">${esc(a)}</strong> が上`:q<0.9999?`点では <strong class="down">${esc(b)}</strong> が上`:'点は五分';
+  return `<div class="vs" style="${st.n<MIN_N?'opacity:.6':''}"><div class="names"><span>${esc(a)}</span><i>VS</i><span>${esc(b)}</span></div>
+  <div class="pcts"><span>${w}%</span><span>${100-w}%</span></div>
+  <div class="tug"><b style="width:${w}%;background:#0099dd"></b><b style="width:${100-w}%;background:var(--neg)"></b></div>
+  <div class="pts"><span>1本を取った割合（${st.n}本）</span><span>獲得 ${st.gp}点 対 ${st.lp}点</span><span>${msg}</span></div></div>`;
+}
 function pageHome(){
   const nd=D.decks.length;
   const bl=partTable('blade').filter(b=>b.decks>0).sort((a,b)=>b.share-a.share).slice(0,9);
@@ -466,14 +544,16 @@ function pageHome(){
   <h1>板橋ベイブレード会 対戦データ</h1>
   <p class="sub">板橋ベイブレード会が記録したベイブレードXの対戦結果を、選手名を外して公開しています。パーツの名前で検索すると、勝率・相性・決まり手を見られます。</p>
   <p class="statline">${periodTxt()}・${scopeTxt()}：<b>${D.events.length}</b>大会<b>${D.matches.length.toLocaleString()}</b>試合<b>${D.battles.length.toLocaleString()}</b>本<b>${nd}</b>デッキ</p>
+  ${envMap(partTable('blade'))}
   <div class="card">
     <h2>よく使われているブレード</h2>
     <p class="sub">大きい数字はデッキへの採用率（${nd}デッキ中）。線は全期間の月ごとの採用率の動きで（期間の切り替えに関係なし）、どのカードも同じ目盛り（上端${Math.round(sparkTop*100)}%）。下は1本を取った割合（同じブレード同士を除く）。</p>
-    <div class="grid g3" style="margin-top:12px">${bl.map(b=>`
-      <a class="bcard" href="${pHref('blade',b.name)}">
-        <div class="t">${esc(b.name)}</div>
+    <div class="grid g3" style="margin-top:12px">${bl.map((b,i)=>`
+      <a class="bcard${i<3?' top':''}" href="${pHref('blade',b.name)}">
+        <div class="t"><span class="rank">${i+1}</span>${esc(b.name)}</div>
         <div class="row2"><div class="big">${Math.round(b.share*100)}<small>%</small></div>${spark(monthlyShare(b.name),110,36,sparkTop)}</div>
-        <div style="margin-top:10px">${b.nm?rateBar(b.w,b.nm):'<span class="n">1本ずつの記録なし</span>'}</div>
+        <div style="margin-top:6px">${change(b.name)}</div>
+        <div style="margin-top:8px">${b.nm?rateBar(b.w,b.nm):'<span class="n">1本ずつの記録なし</span>'}</div>
       </a>`).join('')||'<p class="empty">記録がありません</p>'}
     </div>
     <p style="margin-top:14px"><a class="link" href="#/parts/blade">すべてのブレードを見る →</a></p>
@@ -630,6 +710,7 @@ function pageSearch(params){
   function draw(){
     const rows=hit.slice(page*PER,page*PER+PER);
     res.innerHTML=`
+    ${vsPanel(R.blade,R.oblade,st)}
     <div class="kpis">
       <div class="kpi"><div class="v">${hit.length}</div><div class="l">見つかった本数</div></div>
       <div class="kpi"><div class="v" style="${st.n<MIN_N?'opacity:.45':''}">${pct(st.took,st.n).replace('%','<small>%</small>')}</div><div class="l">自分側が取った割合</div></div>
@@ -807,6 +888,7 @@ function pageData(){
       <li>選手名は出していません。回戦は「予選／本戦」だけを出し、試合番号は意味のない番号にしています。大会ページの「使われたブレード」と構成のページでは、1デッキだけのブレード名や本数の少ない構成の大会名を省いていますが、1本ごとの記録とCSVには含まれます。</li>
       <li>1本ずつの記録のうち ${RAW.battles.filter(b=>b.missing_parts).length}本は、パーツの一部が記録されていません。パーツ別の集計では、欠けた側を数えていません。</li>
       <li>レシオは、1本あたりの平均獲得ポイントを平均失点で割った値です（SF1点・OF2点・BF2点・XF3点）。1本取得率が高くても、取る1本がSFばかりで取られる1本がXFならレシオは下がります。</li>
+      <li>ベイが1つも記録されていないデッキは、採用率の計算に入れていません。</li>
       <li>選手名は載せていません。</li>
     </ul>
   </div>
