@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>板橋ベイブレード会 対戦データ</title>
+<title>板橋ベイブレード会 データ総研</title>
 <meta name="description" content="板橋ベイブレード会が記録したベイブレードXの対戦結果（1本ごと・試合・デッキ）を、選手名を外して公開しています。パーツ別の勝率・相性・決まり手を検索できます。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,7 +20,7 @@
   --sf:#2563eb; --of:#ea580c; --bf:#0d9488; --xf:#ca8a04;
   --shadow:0 1px 2px rgba(15,23,42,.04);
   --num:'Rajdhani','Noto Sans JP',sans-serif;
-  --nav-h:60px;
+  --nav-h:64px;
 }
 *{box-sizing:border-box}
 html{scroll-padding-top:calc(var(--nav-h) + 12px);-webkit-text-size-adjust:100%}
@@ -35,8 +35,9 @@ button,input,select{font:inherit;color:inherit}
 /* ── 上の帯 ── */
 .top{position:sticky;top:0;z-index:20;background:#0f172a;color:#fff}
 .top .wrap{display:flex;align-items:center;gap:16px;height:var(--nav-h)}
-.brand{font-weight:700;font-size:15px;white-space:nowrap;line-height:1.2}
-.brand small{display:block;color:#cbd5e1;font-weight:500;font-size:11px;letter-spacing:.08em}
+.brand{display:flex;align-items:center;gap:12px;white-space:nowrap}
+.brand .logo{height:46px;width:auto;display:block}
+.brand .bn{font-weight:700;font-size:16px;letter-spacing:.12em;padding-left:12px;border-left:1px solid #475569;line-height:1.2}
 .search{position:relative;flex:1;max-width:460px;margin-left:auto;color:var(--text)}
 .search input{width:100%;height:38px;border-radius:6px;border:1px solid var(--line2);background:#fff;padding:0 12px 0 36px;font-size:14px}
 .search svg{position:absolute;left:11px;top:11px;width:16px;height:16px;stroke:var(--dim)}
@@ -227,7 +228,8 @@ code{background:var(--bg);padding:1px 6px;border-radius:4px;font-size:12.5px}
 details summary{cursor:pointer;color:var(--act);font-weight:500;margin-top:10px}
 @media (max-width:640px){
   .top .wrap{flex-wrap:wrap;height:auto;padding-top:8px;padding-bottom:10px;gap:6px}
-  .brand small{display:inline;margin-left:6px}
+  .brand .logo{height:38px}
+  .brand .bn{font-size:14px}
   .search{flex-basis:100%;max-width:none}
   html{scroll-padding-top:110px}
   .card{padding:16px}
@@ -244,7 +246,7 @@ details summary{cursor:pointer;color:var(--act);font-weight:500;margin-top:10px}
 <body>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="#/">板橋ベイブレード会<small>対戦データ</small></a>
+    <a class="brand" href="#/" aria-label="板橋ベイブレード会 データ総研（ホームへ）"><img class="logo" src="logo.png" alt="板橋ベイブレード会" width="90" height="52"><span class="bn">データ総研</span></a>
     <div class="search" role="search">
       <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="q" type="search" placeholder="パーツ名・大会名で探す（例：ロッド、1-60、Nr）" autocomplete="off" aria-label="パーツ名・大会名で探す">
@@ -636,7 +638,7 @@ function pageHome(){
   const cb=comeback(D.battles);
   const fin={SF:0,OF:0,BF:0,XF:0};D.battles.forEach(b=>fin[b.finish]++);
   V.innerHTML=`
-  <h1>板橋ベイブレード会 対戦データ</h1>
+  <h1>板橋ベイブレード会 データ総研</h1>
   <p class="sub">板橋ベイブレード会が記録したベイブレードXの対戦結果を、選手名を外して公開しています。パーツの名前で検索すると、勝率・相性・決まり手を見られます。</p>
   <p class="statline">${periodTxt()}・${scopeTxt()}：<b>${D.events.length}</b>大会<b>${D.matches.length.toLocaleString()}</b>試合<b>${D.battles.length.toLocaleString()}</b>本<b>${nd}</b>デッキ</p>
   ${envMap(partTable('blade'))}
@@ -1026,8 +1028,8 @@ function pageData(){
     <p>このデータは <a class="link" href="https://creativecommons.org/licenses/by/4.0/deed.ja" target="_blank" rel="noopener">クリエイティブ・コモンズ 表示 4.0（CC BY 4.0）</a> で公開しています。<b>出典を書けば、引用・加工・グラフ化・再配布は自由です。</b>収益化した動画や有料の記事に使ってもかまいません。連絡も要りません。</p>
     <h3 style="font-size:14px;margin:14px 0 6px">出典の書き方</h3>
     <ul class="notes">
-      <li>「板橋ベイブレード会 対戦データ」という名前と、見ていたページのURLを書いてください。URLには範囲・期間の条件も入ります。</li>
-      <li>例：<span class="num" style="font-size:13px">出典：板橋ベイブレード会 対戦データ（${esc(UPDATED)}更新）https://inagaki-kado.github.io/ibs_mini/data/</span></li>
+      <li>「板橋ベイブレード会 データ総研」という名前と、見ていたページのURLを書いてください。URLには範囲・期間の条件も入ります。</li>
+      <li>例：<span class="num" style="font-size:13px">出典：板橋ベイブレード会 データ総研（${esc(UPDATED)}更新）https://inagaki-kado.github.io/ibs_mini/data/</span></li>
       <li>数字を並べ替えたり計算し直したりしたときは、「〜をもとに作成」のように手を加えたことが分かる書き方にしてください。</li>
       <li>動画では、概要欄か画面のどちらかに書けば十分です。</li>
     </ul>
@@ -1155,7 +1157,7 @@ let UPDATED='';
 load().then(()=>fetch('summary.json').then(r=>r.ok?r.json():{}).catch(()=>({}))).then(s=>{
   UPDATED=(s&&s.generated||'').slice(0,10);
   buildDicts();applyFilters();buildIndex();bindSeg('f-scope','scope');bindSeg('f-period','period');bindSeg('f-inf','inf');
-  document.getElementById('foot').innerHTML=`板橋ベイブレード会 対戦データ　${UPDATED?UPDATED+' 更新　':''}CC BY 4.0　<a class="link" href="#/data">データと使い方</a>`;
+  document.getElementById('foot').innerHTML=`板橋ベイブレード会 データ総研　${UPDATED?UPDATED+' 更新　':''}CC BY 4.0　<a class="link" href="#/data">データと使い方</a>`;
   addEventListener('hashchange',()=>{route();scrollTo(0,0)});
   route();
 }).catch(err=>{V.innerHTML='<p class="empty">データを読み込めませんでした。</p>';console.error(err)});
