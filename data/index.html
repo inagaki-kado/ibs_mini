@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>板橋ベイブレード会 データ総研</title>
-<meta name="description" content="板橋ベイブレード会が記録したベイブレードXの対戦結果（1本ごと・試合・デッキ）を、選手名を外して公開しています。パーツ別の勝率・相性・決まり手を検索できます。">
+<meta name="description" content="板橋ベイブレード会が記録したベイブレードXの対戦結果（1本ごと・試合・デッキ）を、選手名を外して公開しています。エクストリームスタジアムでの対戦のみ。パーツ別の勝率・相性・決まり手を検索できます。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
@@ -297,18 +297,13 @@ details summary{cursor:pointer;color:var(--act);font-weight:500;margin-top:10px}
       <button data-v="6" aria-pressed="false">直近6か月</button>
       <button data-v="all" aria-pressed="false">全期間</button>
     </div></div>
-    <div class="fg"><span style="white-space:nowrap">スタジアム</span>
-    <div class="seg" id="f-inf" style="white-space:nowrap">
-      <button data-v="0" aria-pressed="true">エクストリーム</button>
-      <button data-v="2" aria-pressed="false">インフィニティ</button>
-      <button data-v="1" aria-pressed="false">両方</button>
-    </div></div>
     <div class="fg"><span>対象</span>
     <div class="seg" id="f-top" style="white-space:nowrap">
       <button data-v="0" aria-pressed="true">全員</button>
       <button data-v="1" aria-pressed="false">入賞者（上位4名）</button>
     </div></div>
   </div>
+  <p class="sub" style="margin:0 0 4px">このサイトのデータは、エクストリームスタジアムでの対戦だけです。</p>
   <p id="topnote" class="sub" style="display:none;margin:0 0 4px"></p>
   <div id="view"><p class="empty">読み込み中…</p></div>
 </main>
@@ -349,7 +344,7 @@ const norm=s=>String(s||'').normalize('NFKC').toLowerCase()
   .replace(/ウィ/g,'ウイ').replace(/ヴィ/g,'ヴイ').replace(/[\s・／/\-ー－]/g,'');
 
 let RAW, D, EV={};
-const state={scope:'all',period:'3',inf:'0',top:'0'};  // 最初は直近3か月・エクストリームだけ（CEO 2026-12-09）
+const state={scope:'all',period:'3',inf:'0',top:'0'};  // 最初は直近3か月。スタジアムはエクストリーム固定（選ばせない・CEO 2026-12-09）
 /* inf: 0＝エクストリームだけ／2＝インフィニティだけ／1＝両方（1は前からのリンクのため番号を変えない） */
 const stadiumOk=e=>state.inf==='1'||(state.inf==='2'?e.stadium==='インフィニティ':e.stadium!=='インフィニティ');
 /* 入賞者（優勝〜4位）に絞るとき：その順位が記録されている大会だけ。1〜4が付くのは入賞者の側 */
@@ -671,7 +666,7 @@ function pageHome(){
   const fin={SF:0,OF:0,BF:0,XF:0};D.battles.forEach(b=>fin[b.finish]++);
   V.innerHTML=`
   <h1>板橋ベイブレード会 データ総研</h1>
-  <p class="sub">板橋ベイブレード会が記録したベイブレードXの対戦結果を、選手名を外して公開しています。パーツの名前で検索すると、勝率・相性・決まり手を見られます。</p>
+  <p class="sub">板橋ベイブレード会が記録したベイブレードXの対戦結果を、選手名を外して公開しています。エクストリームスタジアムでの対戦だけのデータです。パーツの名前で検索すると、勝率・相性・決まり手を見られます。</p>
   <p class="statline">${periodTxt()}・${scopeTxt()}：<b>${D.events.length}</b>大会<b>${D.matches.length.toLocaleString()}</b>試合<b>${D.battles.length.toLocaleString()}</b>本<b>${nd}</b>デッキ</p>
   ${envMap(partTable('blade'))}
   <div class="card">
@@ -692,7 +687,7 @@ function pageHome(){
     <div class="card">
       <h2>決まり手の内訳</h2><p class="sub">${D.battles.length}本</p>
       ${finLegend()}${stack([{label:'全体',c:fin,total:D.battles.length}])}
-      <p style="margin-top:12px"><a class="link" href="#/finish">ビット別・スタジアム別を見る${CHEV_R}</a></p>
+      <p style="margin-top:12px"><a class="link" href="#/finish">ビット別の決まり手を見る${CHEV_R}</a></p>
     </div>
     <div class="card">
       <h2>先手と逆転</h2><p class="sub">1本ごとの得点の推移が分かる試合から</p>
@@ -1016,18 +1011,11 @@ function pageFinish(){
   /* 被BF率＝バーストで取られた本数÷そのパーツが出た全本数 */
   const lostBy=fn=>{const all=new Map();D.sides.forEach(s=>{const k=fn(s);if(k)all.set(k,(all.get(k)||0)+1)});
     return groupFin(D.sides.filter(s=>!s.took),fn).map(r=>({...r,href:null,side:`<span data-tip="バーストで取られた${r.c.BF}本÷出た${all.get(r.label)}本">被BF ${pct(r.c.BF,all.get(r.label))}</span>`}))};
-  const st=new Map();
-  D.matches.forEach(m=>{const k=EV[m.event_id]?.stadium||'不明';const e=st.get(k)||{SF:0,OF:0,BF:0,XF:0};
-    (m.p1_finishes+','+m.p2_finishes).split(',').forEach(f=>{if(e[f]!==undefined)e[f]++});st.set(k,e)});
-  const stRows=[...st].map(([k,c])=>({label:k,c,total:FIN.reduce((a,f)=>a+c[f],0)})).filter(r=>r.total).sort((a,b)=>b.total-a.total);
   V.innerHTML=`
   <h1>決まり手</h1>
   <p class="sub">SF＝スピンフィニッシュ（1点）、OF＝オーバーフィニッシュ（2点）、BF＝バーストフィニッシュ（2点）、XF＝エクストリームフィニッシュ（3点）。棒の中の数字は割合（12%以上の区間だけ）。棒に触れると本数が出ます。</p>
   ${finLegend()}
-  <div class="grid g2">
-    <div class="card"><h2>1本を取った側のビットのタイプ</h2><p class="sub">ビットのタイプは公式の分類</p>${stack(groupFin(won,s=>s.bitType))}</div>
-    <div class="card"><h2>スタジアム別</h2><p class="sub">試合ごとの記録のうち、決まり手が書かれている試合から</p>${stack(stRows)}${stRows.length===1?`<p class="note">この期間では${esc(stRows[0].label)}スタジアムの記録のみです（${[state.inf!=='1'?'［スタジアム］の「両方」':'',state.period!=='all'?'［全期間］':''].filter(Boolean).join('や')||'他の期間'}に切り替えると他のスタジアムと比較できます）</p>`:''}</div>
-  </div>
+  <div class="card"><h2>1本を取った側のビットのタイプ</h2><p class="sub">ビットのタイプは公式の分類</p>${stack(groupFin(won,s=>s.bitType))}</div>
   <div class="card"><h2>1本を取った側のビット</h2><p class="sub">15本以上のビット。名前を押すと詳細</p>${stack(groupFin(won,s=>s.bit,k=>pHref('bit',k)),15)}</div>
   <div class="card"><h2>1本を取った側のブレード</h2><p class="sub">15本以上のブレード</p>${stack(groupFin(won,s=>s.blade,k=>pHref('blade',k)),15)}</div>
   <div class="card"><h2>取られたときの決まり手（ラチェット別）</h2><p class="sub">負けた1本のうち、どの決まり手で取られたかの内訳（※スピン負けが少ないパーツほど相対的にOF・BFの割合が高くなります）。取られた本数が15本以上のラチェット。右端の「被BF」は、バーストで取られた本数÷そのパーツが出た全本数です。</p>${stack(lostBy(s=>s.ratchet).map(r=>({...r,href:pHref('ratchet',r.label)})),15)}</div>
@@ -1129,7 +1117,7 @@ function pageData(){
       <li>本数の少ない組み合わせの割合は大きく振れます。このサイトでは${MIN_N}本未満の値を薄く表示しています。</li>
       <li>「対象」を「入賞者（上位4名）」にすると、入賞の記録がある大会だけを対象に、優勝〜4位の選手の側の記録を集計します（相手は誰でも含みます）。入賞者の数は大会ごとに4人程度なので、本数が少なくなります。</li>
       <li>「他主催」の大会は、板橋の参加者の試合だけが記録されています。範囲を「板橋主催と対抗戦」にすると外せます。</li>
-      <li>収録している大会は ${esc(RAW.events[0]?.date||'')}〜${esc(RAW.events[RAW.events.length-1]?.date||'')} の開催です。サイトは最初「直近3か月」・エクストリームスタジアムだけで開きます。上の「期間」「スタジアム」で切り替えられ、条件はURLに入ります。インフィニティスタジアムの記録は試合結果とデッキだけで、1本ごとの記録はありません。</li>
+      <li>収録している大会は ${esc(RAW.events[0]?.date||'')}〜${esc(RAW.events[RAW.events.length-1]?.date||'')} の開催です。サイトは最初「直近3か月」で開きます。上の「範囲」「期間」「対象」で切り替えられ、条件はURLに入ります。画面に出るのはエクストリームスタジアムの大会だけです（インフィニティスタジアムの大会は、events.csv・matches.csv・decks.csv には入っています。1本ごとの記録はありません）。</li>
       <li>CXのブレードはメインブレード（ブラスト・デルタなど）でまとめて数えています。ロックチップやアシストの違いは「構成」で見られます。</li>
       <li>選手名は出していません。回戦は「予選／本戦」だけを出し、試合番号は意味のない番号にしています。大会ページの集計グラフでは1デッキのみのブレードを省略しています（※1本ごとの対戦記録には含まれます）。構成のページでは、本数の少ない構成の大会名を省いています。</li>
       <li>1本ずつの記録のうち ${RAW.battles.filter(b=>b.missing_parts).length}本は、パーツの一部が記録されていません。パーツ別の集計では、欠けた側を数えていません。</li>
@@ -1205,7 +1193,6 @@ const scopeTxt=()=>(state.scope==='own'?'板橋主催と対抗戦':'全大会')+
 function syncSeg(){
   document.querySelectorAll('#f-scope button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===state.scope));
   document.querySelectorAll('#f-period button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===state.period));
-  document.querySelectorAll('#f-inf button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===state.inf));
   const tn=document.getElementById('topnote');tn.style.display=topOn()?'':'none';
   if(topOn()&&RAW)tn.textContent=`入賞の記録がある${RAW.events.filter(e=>e.top4==='あり'&&stadiumOk(e)).length}大会の、優勝〜4位の選手の側の記録です（相手は誰でも含みます）。記録のない大会は含みません。`;
   document.querySelectorAll('#f-top button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===state.top));
@@ -1215,7 +1202,7 @@ function canonical(path,qs){
   const seg=path.split('/').filter(Boolean);
   const pr=new URLSearchParams(qs||'');
   if(seg[0]==='e'||seg[0]==='data'){pr.delete('s');pr.delete('t');pr.delete('inf');pr.delete('top')}
-  else{pr.set('s',state.scope);pr.set('t',state.period);pr.set('inf',state.inf);pr.set('top',state.top)}
+  else{pr.set('s',state.scope);pr.set('t',state.period);pr.set('top',state.top)}
   const q=pr.toString();
   return '#'+path.split('/').map(encodeURIComponent).join('/')+(q?'?'+q:'');
 }
@@ -1231,7 +1218,6 @@ function route(){
   let ch=false;
   if(['all','own'].includes(pr.get('s'))&&pr.get('s')!==state.scope){state.scope=pr.get('s');ch=true}
   if(['all','6','3'].includes(pr.get('t'))&&pr.get('t')!==state.period){state.period=pr.get('t');ch=true}
-  if(['0','1','2'].includes(pr.get('inf'))&&pr.get('inf')!==state.inf){state.inf=pr.get('inf');ch=true}
   if(['0','1'].includes(pr.get('top'))&&pr.get('top')!==state.top){state.top=pr.get('top');ch=true}
   if(ch){applyFilters();}
   syncSeg();
@@ -1277,8 +1263,8 @@ addEventListener('scroll',()=>{tip.style.display='none'},{passive:true});
 let UPDATED='';
 load().then(()=>fetch('summary.json').then(r=>r.ok?r.json():{}).catch(()=>({}))).then(s=>{
   UPDATED=(s&&s.generated||'').slice(0,10);
-  buildDicts();applyFilters();buildIndex();bindSeg('f-scope','scope');bindSeg('f-period','period');bindSeg('f-inf','inf');bindSeg('f-top','top');
-  document.getElementById('foot').innerHTML=`板橋ベイブレード会 データ総研　${UPDATED?UPDATED+' 更新　':''}CC BY 4.0　<a class="link" href="#/data">データと使い方</a>`;
+  buildDicts();applyFilters();buildIndex();bindSeg('f-scope','scope');bindSeg('f-period','period');bindSeg('f-top','top');
+  document.getElementById('foot').innerHTML=`板橋ベイブレード会 データ総研　${UPDATED?UPDATED+' 更新　':''}CC BY 4.0　エクストリームスタジアムのみ　<a class="link" href="#/data">データと使い方</a>`;
   addEventListener('hashchange',()=>{route();scrollTo(0,0)});
   route();
 }).catch(err=>{V.innerHTML='<p class="empty">データを読み込めませんでした。</p>';console.error(err)});
