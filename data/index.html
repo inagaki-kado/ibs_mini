@@ -85,6 +85,7 @@ p{margin:6px 0}
 .offq{margin:10px 0 4px;font-size:15px}.offq small{color:var(--dim);font-size:12.5px}
 .kpis.k6{grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}.kpis.k6 .kpi{padding:14px 12px}
 .bcard .big .adopt{font-family:var(--sans,inherit);font-size:11px;font-weight:700;color:var(--dim);margin-right:6px;letter-spacing:.02em;vertical-align:baseline}
+.avgs{display:flex;gap:24px;margin-top:14px}.avgs small{display:block;font-size:12px;font-weight:700;color:var(--dim)}.avgs b{font-family:var(--num);font-size:24px;font-weight:700}.avgs b i{font-style:normal;font-size:13px;color:var(--dim);margin-left:2px}.avgs.thin{opacity:.55}
 .kpi .h{font-size:13px;font-weight:700;margin-bottom:6px}
 .num{font-family:var(--num);font-variant-numeric:tabular-nums;font-weight:600}
 .n{color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -779,6 +780,8 @@ function pagePart(kind,name){
   const quoteLine=pinfo&&pinfo.t?`<p class="offq">「${esc(pinfo.t[0])}」<br><small>タカラトミー公式の商品ページ（<a class="link" href="${pinfo.t[2]}" target="_blank" rel="noopener">${esc(pinfo.t[1])}</a>）の特徴の説明から引用</small></p>`:'';
   const wTile=pinfo&&pinfo.w?`<div class="kpi"><div class="h">重量</div><div class="v">${pinfo.w.toFixed(1)}<small>g</small></div><div class="l">${pinfo.n}個体の代表値　出典：<a class="link" href="https://kyoganken.web.fc2.com/" target="_blank" rel="noopener">競技玩具研究所</a>（2026-09-18版）</div></div>`:'';
   const wNote=pinfo&&(pinfo.w||pinfo.t)?`<details class="note wn"><summary>重量・公式の説明文についての注意</summary><p>${pinfo.w?`個人サイトによる自己調査で、±0.2〜0.3g程度の誤差があります。<br>重量は性能の一つの目安にすぎません。<br>${pinfo.n<3?'個体数が少ない値です。<br>':''}`:''}${pinfo.w&&pinfo.t?'この重量・公式の説明文':pinfo.w?'この重量':'この公式の説明文'}は板橋ベイブレード会のデータではなく、CC BY 4.0の対象外です。<br>引用するときは出典の持ち主に従ってください。</p></details>`:'';
+  const lostN=stn.n-stn.took;
+  const avgRow=stn.n?`<div class="avgs${stn.n<MIN_N?' thin':''}"><div><small>平均得点</small><b>${stn.took?(stn.gp/stn.took).toFixed(2):'—'}<i>点</i></b></div><div><small>平均失点</small><b>${lostN?(stn.lp/lostN).toFixed(2):'—'}<i>点</i></b></div></div><p class="note" style="margin:6px 0 0">平均得点＝点を取ったバトルの平均（${stn.took}バトル）。平均失点＝点を取られたバトルの平均（${lostN}バトル）。同じ${KIND[kind]}同士を除く。</p>`:'';
   V.innerHTML=`
   <p style="margin-top:18px"><a class="link" href="#/parts/${kind}">${CHEV_L}${KIND[kind]}の一覧</a></p>
   <span class="kind">${KIND[kind]}</span>
@@ -799,7 +802,7 @@ function pagePart(kind,name){
   ${st.n&&stn.n<MIN_N?`<p class="note">1バトルずつの記録が${stn.n}バトルしかありません。割合は大きく振れるので、参考程度に見てください。</p>`:''}
   ${isB?`<div class="card"><h2>月ごとの採用率</h2><p class="sub">その月のデッキのうち、${esc(name)}を入れていた割合。月の下の数はその月のデッキ数。推移が分かるよう全期間を出し、選んだ期間を実線、それより前を破線にしています。点に触れる（タップする）と数が出ます。</p>${lineChart('lc',share)}</div>`:''}
   <div class="grid g2" style="margin-top:16px">
-    <div class="card"><h2>決まり手</h2><p class="sub">取った1本と、取られた1本の内訳</p>${finLegend()}${stack(finRows)}</div>
+    <div class="card"><h2>決まり手</h2><p class="sub">取った1本と、取られた1本の内訳</p>${finLegend()}${stack(finRows)}${avgRow}</div>
     <div class="card"><h2>${isB?'よく組まれたラチェットとビット':kind==='build'?'使われた大会':'よく組まれたブレード'}</h2>${kind==='build'?'':`<p class="sub">同じ${KIND[kind]}同士の対戦は除く</p>`}
       ${kind==='build'?`<p class="sub">${st.n<5?`計${evs.length}大会で使用（本数が少ないため大会名は出していません）`:evs.map(e=>esc(EV[e]?.event||e)).join('、')}</p>`:
       `<div class="scroll"><table class="tbl"><thead><tr><th>${isB?'ラチェット＋ビット':'ブレード'}</th><th class="r">本数</th><th>1本取得率</th><th class="r">レシオ</th></tr></thead><tbody>${comboRows.map(r=>`<tr><td>${isB?esc(r.name):`${chip(r.name)}<a class="link" href="${pHref('blade',r.name)}">${esc(r.name)}</a>`}</td><td class="r num">${r.n}</td><td>${rateBar(r.w,r.n)}</td><td class="r">${ratioCell(r.gp,r.lp,r.n)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">記録がありません</td></tr>'}</tbody></table></div>`}
