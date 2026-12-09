@@ -84,6 +84,7 @@ p{margin:6px 0}
 .wn summary{cursor:pointer;font-weight:700}.wn p{margin:8px 0 0}
 .offq{margin:10px 0 4px;font-size:15px}.offq small{color:var(--dim);font-size:12.5px}
 .kpis.k6{grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}.kpis.k6 .kpi{padding:14px 12px}
+.bcard .big .adopt{font-family:var(--sans,inherit);font-size:11px;font-weight:700;color:var(--dim);margin-right:6px;letter-spacing:.02em;vertical-align:baseline}
 .kpi .h{font-size:13px;font-weight:700;margin-bottom:6px}
 .num{font-family:var(--num);font-variant-numeric:tabular-nums;font-weight:600}
 .n{color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -129,6 +130,7 @@ p{margin:6px 0}
 .rate .bar span{position:absolute;left:0;top:0;bottom:0;background:var(--blue);border-radius:4px}
 .rate .bar em{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--faint)}
 .rate b{font-family:var(--num);font-weight:600;font-size:15px;min-width:40px;text-align:right}
+.rate .rl{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15}.rate .rl small{font-size:11px;font-weight:700;color:var(--dim)}
 .rate.thin .bar span,.rate.thin b{opacity:.5}
 
 /* 決まり手の積み上げ棒 */
@@ -503,10 +505,10 @@ function ratioKpi(gp,lp,n,head){
   return `<div class="kpi">${head?`<div class="h">${head}</div>`:''}<div class="v ${cls}">${ratioTxt(gp,lp)}</div><div class="l">レシオ（獲得${gp}点÷失点${lp}点・${n}${head?'バトル':'本'}）</div></div>`;
 }
 const ratioSortV=r=>{const x=ratio(r.gp,r.lp);if(isNaN(x))return -1;const n=r.nm??r.t;return n<MIN_N?-0.5+Math.min(x,9)/100:(x===Infinity?99:x)};
-function rateBar(w,t,games){
+function rateBar(w,t,games,label){
   const thin=t<MIN_N?' thin':'';
   const tipT=games?`${w}勝${t-w}敗（${t}試合）`:`${w}本取り／${t}本`;
-  return `<div class="rate${thin}" data-tip="${tipT}${t<MIN_N?'\n数が少ないため参考値':''}"><div class="bar"><span style="width:${t?100*w/t:0}%"></span><em></em></div><b>${pct(w,t)}</b></div>`;
+  return `<div class="rate${thin}" data-tip="${tipT}${t<MIN_N?'\n数が少ないため参考値':''}"><div class="bar"><span style="width:${t?100*w/t:0}%"></span><em></em></div>${label?`<span class="rl"><small>${label}</small><b>${pct(w,t)}</b></span>`:`<b>${pct(w,t)}</b>`}</div>`;
 }
 function stack(rows,minN){
   const r=rows.filter(x=>x.total>=(minN||1));
@@ -676,9 +678,9 @@ function pageHome(){
       <a class="bcard${i<3?' top3':''}" href="${pHref('blade',b.name)}">
         <span class="rank">${String(i+1).padStart(2,'0')}</span>
         <div class="t">${chip(b.name)}${esc(b.name)}</div>
-        <div class="row2"><div class="big">${Math.round(b.share*100)}<small>%</small></div>${spark(monthlyShare(b.name),120,38,sparkTop)}</div>
+        <div class="row2"><div class="big"><span class="adopt">採用率</span>${Math.round(b.share*100)}<small>%</small></div>${spark(monthlyShare(b.name),120,38,sparkTop)}</div>
         <div class="meta">${monthTrend(b.name)}<span>レシオ ${b.nm?ratioCell(b.gp,b.lp,b.nm):'—'}</span></div>
-        <div style="margin-top:8px">${b.nm?rateBar(b.w,b.nm):'<span class="n">1本ずつの記録なし</span>'}</div>
+        <div style="margin-top:8px">${b.nm?rateBar(b.w,b.nm,0,'勝率'):'<span class="n">1本ずつの記録なし</span>'}</div>
       </a>`).join('')||'<p class="empty">記録がありません</p>'}
     </div>
     <p style="margin-top:14px"><a class="link" href="#/parts/blade">すべてのブレードを見る${CHEV_R}</a></p>
