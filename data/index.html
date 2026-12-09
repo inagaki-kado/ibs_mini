@@ -284,7 +284,13 @@ details summary{cursor:pointer;color:var(--act);font-weight:500;margin-top:10px}
       <button data-v="0" aria-pressed="true">エクストリーム</button>
       <button data-v="1" aria-pressed="false">＋インフィニティ</button>
     </div></div>
+    <div class="fg"><span>対象</span>
+    <div class="seg" id="f-top" style="white-space:nowrap">
+      <button data-v="0" aria-pressed="true">全員</button>
+      <button data-v="1" aria-pressed="false">入賞者（上位4名）</button>
+    </div></div>
   </div>
+  <p id="topnote" class="sub" style="display:none;margin:0 0 4px"></p>
   <div id="view"><p class="empty">読み込み中…</p></div>
 </main>
 <footer><div class="wrap" id="foot"></div></footer>
@@ -324,8 +330,11 @@ const norm=s=>String(s||'').normalize('NFKC').toLowerCase()
   .replace(/ウィ/g,'ウイ').replace(/ヴィ/g,'ヴイ').replace(/[\s・／/\-ー－]/g,'');
 
 let RAW, D, EV={};
-const state={scope:'all',period:'3',inf:'0'};  // 最初は直近3か月・エクストリームだけ（CEO 2026-12-09）
+const state={scope:'all',period:'3',inf:'0',top:'0'};  // 最初は直近3か月・エクストリームだけ（CEO 2026-12-09）
 const stadiumOk=e=>state.inf==='1'||e.stadium!=='インフィニティ';
+/* 入賞者（優勝〜4位）に絞るとき：その順位が記録されている大会だけ。1〜4が付くのは入賞者の側 */
+const topOn=()=>state.top==='1';
+const isTop=v=>v!==''&&v!=null&&+v>=1&&+v<=4;
 
 async function load(){
   const names=['events','battles','matches','decks'];
@@ -342,12 +351,13 @@ async function load(){
         type:b[me+'_type'], blade:b[me+'_blade'], ratchet:b[me+'_ratchet'], bit:b[me+'_bit'], bitType:b[me+'_bit_type'],
         lock:b[me+'_lockchip'], over:b[me+'_over'], assist:b[me+'_assist'],
         oBlade:b[op+'_blade'], oRatchet:b[op+'_ratchet'], oBit:b[op+'_bit'], oBitType:b[op+'_bit_type'],
-        took:b.point_side===P, fin:b.finish, matchWon:b.match_winner_side===P,
+        place:b[me+'_place'], took:b.point_side===P, fin:b.finish, matchWon:b.match_winner_side===P,
         gp:b.point_side===P?(+b.points||0):0, lp:b.point_side&&b.point_side!==P?(+b.points||0):0});
     }
   });
   sides.forEach(s=>{s.build=buildName(s)});
   matches.forEach(m=>{m.d=iso(m.date);m.dk1=m.p1_deck?m.p1_deck.split(' / '):[];m.dk2=m.p2_deck?m.p2_deck.split(' / '):[]});
+  decks.forEach(k=>{k.place=k.place||''});
   decks.forEach(k=>{k.d=iso(k.date);k.beys=[k.bey1,k.bey2,k.bey3].filter(Boolean);k.w=+k.match_wins||0;k.l=+k.match_losses||0});
   RAW={events,battles,sides,matches,decks};
 }
@@ -384,16 +394,16 @@ function applyFilters(){
   if(state.period!=='all'){const t=new Date(last);t.setMonth(t.getMonth()-(+state.period));from=t.toISOString().slice(0,10)}
   const ok=id=>{const e=EV[id];if(!e)return false;
     if(state.scope==='own'&&!(e.host==='板橋主催'||e.host==='対抗戦'))return false;
-    return stadiumOk(e)&&e.d>=from};
+    return stadiumOk(e)&&e.d>=from&&(!topOn()||e.top4==='あり')};
   D={
     events:RAW.events.filter(e=>ok(e.event_id)),
-    sides:RAW.sides.filter(s=>ok(s.ev)),
-    matches:RAW.matches.filter(m=>ok(m.event_id)),
-    decks:RAW.decks.filter(k=>ok(k.event_id)),
+    sides:RAW.sides.filter(s=>ok(s.ev)&&(!topOn()||isTop(s.place))),
+    matches:RAW.matches.filter(m=>ok(m.event_id)&&(!topOn()||isTop(m.p1_place)||isTop(m.p2_place))),
+    decks:RAW.decks.filter(k=>ok(k.event_id)&&(!topOn()||isTop(k.place))),
     from,last
   };
   /* 月ごとの推移だけは期間で絞らない（範囲だけ） */
-  D.decksAll=RAW.decks.filter(k=>{const e=EV[k.event_id];return e&&stadiumOk(e)&&!(state.scope==='own'&&!(e.host==='板橋主催'||e.host==='対抗戦'))});
+  D.decksAll=RAW.decks.filter(k=>{const e=EV[k.event_id];return e&&stadiumOk(e)&&(!topOn()||(e.top4==='あり'&&isTop(k.place)))&&!(state.scope==='own'&&!(e.host==='板橋主催'||e.host==='対抗戦'))});
   D.monthsAll=[...new Set(D.decksAll.map(k=>k.d.slice(0,7)))].sort();
   D.battles=D.sides.filter(s=>s.me==='P1').map(s=>s.b);
   D.months=[...new Set(D.decks.map(k=>k.d.slice(0,7)))].sort();
@@ -441,6 +451,7 @@ function matchWin(b){
   D.matches.forEach(m=>{
     if(!m.winner_side||!m.dk1.length||!m.dk2.length)return;
     const a=m.dk1.includes(b),c=m.dk2.includes(b);if(a===c)return;
+    if(topOn()&&!isTop(a?m.p1_place:m.p2_place))return;
     t++;if((a&&m.winner_side==='P1')||(c&&m.winner_side==='P2'))w++;
   });
   return [w,t];
@@ -995,7 +1006,7 @@ function pageData(){
     <details><summary>列の名前と中身を見る</summary>
     <div class="scroll"><table class="tbl ctbl"><thead><tr><th>列</th><th>中身</th></tr></thead><tbody>
     ${[
-     ['event_id','大会ID（I001 など）。events.csv と結べます'],['date','開催日'],['stadium','スタジアム'],['host','区分：板橋主催／対抗戦／他主催'],
+     ['event_id','大会ID（I001 など）。events.csv と結べます'],['top4','events.csv：入賞者（優勝〜4位）の記録がある大会は「あり」'],['place / p1_place / p2_place','入賞者の順位（1＝優勝、2＝準優勝、3・4。3位が2人のこともあります）。空欄は入賞者以外、または入賞の記録がない大会'],['date','開催日'],['stadium','スタジアム'],['host','区分：板橋主催／対抗戦／他主催'],
      ['stage','予選／本戦（空欄は不明）'],['match_id','battles.csv：同じ試合の本に同じ番号（大会ID-連番。連番の順に意味はありません）'],['game_no','その試合の何本目か'],
      ['p1_type / p2_type','BX／UX／CX／CX(EX)'],['p1_lockchip, p1_blade, p1_over, p1_assist','ロックチップ・ブレード・オーバー・アシスト。CXの blade はメインブレード（例：ブラスト）'],
      ['p1_ratchet, p1_bit','ラチェット・ビット。ラチェットを付けないブレードとビットは「一体型」'],['p1_bit_type','ビットの公式タイプ（アタック／ディフェンス／スタミナ／バランス）'],
@@ -1013,6 +1024,7 @@ function pageData(){
     <ul class="sub" style="padding-left:1.2em;margin:6px 0">
       <li>1つの地域の大会の記録です。同じ選手が何度も出ています。</li>
       <li>本数の少ない組み合わせの割合は大きく振れます。このサイトでは${MIN_N}本未満の値を薄く表示しています。</li>
+      <li>「対象」を「入賞者（上位4名）」にすると、入賞の記録がある大会だけを対象に、優勝〜4位の選手の側の記録を集計します（相手は誰でも含みます）。入賞者の数は大会ごとに4人程度なので、本数が少なくなります。</li>
       <li>「他主催」の大会は、板橋の参加者の試合だけが記録されています。範囲を「板橋主催と対抗戦」にすると外せます。</li>
       <li>収録している大会は ${esc(RAW.events[0]?.date||'')}〜${esc(RAW.events[RAW.events.length-1]?.date||'')} の開催です。サイトは最初「直近3か月」・エクストリームスタジアムだけで開きます。上の「期間」「スタジアム」で切り替えられ、条件はURLに入ります。インフィニティスタジアムの記録は試合結果とデッキだけで、1本ごとの記録はありません。</li>
       <li>CXのブレードはメインブレード（ブラスト・デルタなど）でまとめて数えています。ロックチップやアシストの違いは「構成」で見られます。</li>
@@ -1085,18 +1097,21 @@ sg.addEventListener('click',()=>{sg.style.display='none';qi.value=''});
 
 /* ============ 画面の切り替え ============ */
 const periodTxt=()=>state.period==='all'?'全期間':`直近${state.period}か月（${(D.from||'').replace(/-/g,'/')}〜）`;
-const scopeTxt=()=>(state.scope==='own'?'板橋主催と対抗戦':'全大会')+(state.inf==='1'?'・インフィニティを含む':'・エクストリーム');
+const scopeTxt=()=>(state.scope==='own'?'板橋主催と対抗戦':'全大会')+(state.inf==='1'?'・インフィニティを含む':'・エクストリーム')+(topOn()?'・入賞者（上位4名）のみ':'');
 function syncSeg(){
   document.querySelectorAll('#f-scope button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===state.scope));
   document.querySelectorAll('#f-period button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===state.period));
   document.querySelectorAll('#f-inf button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===state.inf));
+  const tn=document.getElementById('topnote');tn.style.display=topOn()?'':'none';
+  if(topOn()&&RAW)tn.textContent=`入賞の記録がある${RAW.events.filter(e=>e.top4==='あり'&&stadiumOk(e)).length}大会の、優勝〜4位の選手の側の記録です（相手は誰でも含みます）。記録のない大会は含みません。`;
+  document.querySelectorAll('#f-top button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===state.top));
 }
 /* 範囲(s)と期間(t)をURLに入れる。リンクで移ったときは今の条件を引き継ぐ */
 function canonical(path,qs){
   const seg=path.split('/').filter(Boolean);
   const pr=new URLSearchParams(qs||'');
-  if(seg[0]==='e'||seg[0]==='data'){pr.delete('s');pr.delete('t');pr.delete('inf')}
-  else{pr.set('s',state.scope);pr.set('t',state.period);pr.set('inf',state.inf)}
+  if(seg[0]==='e'||seg[0]==='data'){pr.delete('s');pr.delete('t');pr.delete('inf');pr.delete('top')}
+  else{pr.set('s',state.scope);pr.set('t',state.period);pr.set('inf',state.inf);pr.set('top',state.top)}
   const q=pr.toString();
   return '#'+path.split('/').map(encodeURIComponent).join('/')+(q?'?'+q:'');
 }
@@ -1113,6 +1128,7 @@ function route(){
   if(['all','own'].includes(pr.get('s'))&&pr.get('s')!==state.scope){state.scope=pr.get('s');ch=true}
   if(['all','6','3'].includes(pr.get('t'))&&pr.get('t')!==state.period){state.period=pr.get('t');ch=true}
   if(['0','1'].includes(pr.get('inf'))&&pr.get('inf')!==state.inf){state.inf=pr.get('inf');ch=true}
+  if(['0','1'].includes(pr.get('top'))&&pr.get('top')!==state.top){state.top=pr.get('top');ch=true}
   if(ch){applyFilters();}
   syncSeg();
   const want=canonical(path,qs);
@@ -1156,7 +1172,7 @@ addEventListener('scroll',()=>{tip.style.display='none'},{passive:true});
 let UPDATED='';
 load().then(()=>fetch('summary.json').then(r=>r.ok?r.json():{}).catch(()=>({}))).then(s=>{
   UPDATED=(s&&s.generated||'').slice(0,10);
-  buildDicts();applyFilters();buildIndex();bindSeg('f-scope','scope');bindSeg('f-period','period');bindSeg('f-inf','inf');
+  buildDicts();applyFilters();buildIndex();bindSeg('f-scope','scope');bindSeg('f-period','period');bindSeg('f-inf','inf');bindSeg('f-top','top');
   document.getElementById('foot').innerHTML=`板橋ベイブレード会 データ総研　${UPDATED?UPDATED+' 更新　':''}CC BY 4.0　<a class="link" href="#/data">データと使い方</a>`;
   addEventListener('hashchange',()=>{route();scrollTo(0,0)});
   route();
