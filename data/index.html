@@ -173,6 +173,19 @@ a.slot:hover b{color:var(--act)}
 .plus::before,.plus::after{content:'';position:absolute;background:var(--faint);left:0;top:6px;width:14px;height:2px}
 .plus::after{transform:rotate(90deg)}
 
+/* デッキ */
+.dk{border-top:1px solid var(--line2);padding:14px 0}.dk:first-child{border-top:0}
+.dkh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+.dkh .rk{font-family:var(--num);font-weight:700;font-size:22px;color:var(--faint);min-width:34px}
+.dkh .rk.t3{color:var(--text)}
+.dkh .bl{font-weight:600;font-size:15px}
+.dkh .bl+.bl::before{content:'';display:inline-block;width:1px;height:14px;background:var(--line2);margin-right:14px;vertical-align:-2px}
+.dkf{margin:8px 0 0 48px;font-size:13px;color:var(--dim)}
+.dkf ul{margin:4px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:4px 16px}
+.dkf li b{color:var(--text);font-weight:600}
+.dkf .perf{display:block;margin-top:6px;padding:6px 10px;background:var(--bg3);border-left:4px solid var(--blue);border-radius:4px;color:var(--text)}
+@media(max-width:640px){.dkf{margin-left:0}}
+
 /* 相性表 */
 .mx{border-collapse:separate;border-spacing:2px;font-size:12px}
 .mx th{font-weight:500;color:var(--dim);padding:2px 6px;white-space:nowrap;text-align:left}
@@ -260,6 +273,7 @@ details summary{cursor:pointer;color:var(--act);font-weight:500;margin-top:10px}
     <a href="#/parts/blade" data-t="parts">パーツ一覧</a>
     <a href="#/search" data-t="search">対戦を探す</a>
     <a href="#/matchup" data-t="matchup">相性表</a>
+    <a href="#/decks" data-t="decks">デッキ</a>
     <a href="#/finish" data-t="finish">決まり手</a>
     <a href="#/events" data-t="events">大会</a>
     <a href="#/data" data-t="data">データと使い方</a>
@@ -753,7 +767,7 @@ function pagePart(kind,name){
     const top=[...m].sort((a,b)=>b[1]-a[1]).slice(0,3);
     if(top.length)mates=`<div class="card"><h2>同じデッキによく入るブレード（3on3の相棒）</h2><p class="sub">${esc(name)}を入れた${dc}デッキのうち、残り2枠に一緒に入っていた割合</p>
       <div class="slots"><div class="slot axis"><small>軸</small><b>${chip(name)}${esc(name)}</b><small>${dc}デッキ</small></div><i class="plus" aria-hidden="true"></i>
-      ${top.map(([b,c],i)=>`<a class="slot" href="${pHref('blade',b)}"><small>相棒${i+1}</small><b>${chip(b)}${esc(b)}</b><small>同居率${pct(c,dc)}・${c}デッキ</small></a>`).join('')}</div></div>`;
+      ${top.map(([b,c],i)=>`<a class="slot" href="${pHref('blade',b)}"><small>相棒${i+1}</small><b>${chip(b)}${esc(b)}</b><small>同居率${pct(c,dc)}・${c}デッキ</small></a>`).join('')}</div>${mateFeet(name,top.map(x=>x[0]))}</div>`;
   }
   // このブレードで使われたビットのタイプ
   let typeLine='';
@@ -792,6 +806,81 @@ function pagePart(kind,name){
   document.querySelectorAll('#vsm button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#vsm button').forEach(x=>x.setAttribute('aria-pressed',x===b));document.getElementById('vsb').innerHTML=diverging(vsRows,b.dataset.v)});
   const svg=document.getElementById('lc');
   if(svg){const xh=svg.querySelector('.xh');const mv=e=>{const r=e.target.closest('rect[data-x]');if(r){xh.setAttribute('x1',r.dataset.x);xh.setAttribute('x2',r.dataset.x);xh.setAttribute('visibility','visible')}};svg.addEventListener('mousemove',mv);svg.addEventListener('click',mv);svg.addEventListener('mouseleave',()=>xh.setAttribute('visibility','hidden'))}
+}
+
+/* ============ デッキ（3on3のブレード3枚の組み合わせ） ============ */
+/* 構成名（例：ウィザードロッド1-60FB）からラチェット＋ビットを取り出す。一体型はビットだけ */
+const footOf=(b,bey)=>{
+  if(!b)return '';
+  const m=b.match(/(M-\d{2}|\d-\d{2}) ?([A-Za-z]+)$/);
+  if(m)return m[1]+m[2];
+  const r=b.startsWith(bey)?b.slice(bey.length):'';
+  return /^[A-Za-z]+$/.test(r)?'一体型'+r:'';
+};
+const tally=(m,k)=>m.set(k,(m.get(k)||0)+1);
+const topList=(m,n)=>[...m].sort((a,b)=>b[1]-a[1]||(a[0]<b[0]?-1:1)).slice(0,n);
+function deckGroups(decks){
+  const g=new Map();
+  decks.forEach(k=>{
+    if(k.beys.length<3)return;
+    const key=[...k.beys].sort().join('|');
+    let e=g.get(key);if(!e){e={beys:[...k.beys].sort(),n:0,w:0,l:0,place:0,win:0,withFoot:0,feet:{},full:new Map()};g.set(key,e)}
+    e.n++;e.w+=k.w;e.l+=k.l;
+    if(isTop(k.place)){e.place++;if(+k.place===1)e.win++}
+    const bl=[1,2,3].map(i=>[k['bey'+i],footOf(k['build'+i],k['bey'+i])]);
+    if(bl.every(x=>x[1])){
+      e.withFoot++;
+      bl.forEach(([b,f])=>tally((e.feet[b]=e.feet[b]||new Map()),f));
+      const fk=bl.slice().sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:(a[1]<b[1]?-1:1)).map(x=>x[0]+' '+x[1]).join(' ／ ');
+      const f=e.full.get(fk)||{n:0,w:0,l:0,win:0,place:0};
+      f.n++;f.w+=k.w;f.l+=k.l;if(isTop(k.place)){f.place++;if(+k.place===1)f.win++}
+      e.full.set(fk,f);
+    }
+  });
+  return g;
+}
+/* そのブレードのラチェット＋ビットを、相棒ごとに分けて見る（記録のあるデッキだけ） */
+function mateFeet(name,partners){
+  const rows=[];
+  const mine=D.decks.map(k=>{const i=k.beys.indexOf(name);if(i<0||k.beys.length<3)return null;
+    const f=footOf(k['build'+(k.bey1===name?1:k.bey2===name?2:3)],name);return f?{k,f}:null}).filter(Boolean);
+  if(!mine.length)return '';
+  const line=list=>{const m=new Map();list.forEach(x=>tally(m,x.f));return topList(m,3).map(([f,c])=>`${esc(f)} ×${c}`).join('、')};
+  rows.push(['全体',mine.length,line(mine)]);
+  partners.forEach(b=>{const l=mine.filter(x=>x.k.beys.includes(b));if(l.length)rows.push([b,l.length,line(l)])});
+  return `<h3 style="font-size:14px;margin:16px 0 4px">${esc(name)}のカスタムは、相棒しだいで変わる</h3>
+    <p class="sub">カスタム（ラチェット＋ビット）の記録があるデッキだけ。回数が少ないうちは目安です。</p>
+    <div class="scroll"><table class="tbl"><thead><tr><th>一緒に入れた相棒</th><th class="r">デッキ</th><th>${esc(name)}のカスタム（多い順）</th></tr></thead><tbody>
+    ${rows.map(r=>`<tr><td>${esc(r[0])}</td><td class="r"><span class="num">${r[1]}</span></td><td>${r[2]}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function pageDecks(){
+  const g=deckGroups(D.decks),all=[...g.values()];
+  const nFoot=all.reduce((a,x)=>a+x.withFoot,0),nDeck=all.reduce((a,x)=>a+x.n,0);
+  V.innerHTML=`
+  <h1>デッキ（3on3のブレード3枚）</h1>
+  <p class="sub">ブレード3枚の組み合わせ（順番は区別しない）で数えます。どのブレードにどのカスタム（ラチェットとビットの組み合わせ）を渡したかも、記録があるデッキで見られます。</p>
+  <p class="statline">${periodTxt()}・${scopeTxt()}：<b>${nDeck}</b>デッキ<b>${all.length}</b>通り　カスタムまで記録のあるデッキ<b>${nFoot}</b></p>
+  <div class="card">
+    <div class="form" style="grid-template-columns:auto;align-items:end;margin-bottom:6px"><label>表示する組み合わせ<select id="dmin"><option value="2">2デッキ以上</option><option value="1">すべて</option></select></label></div>
+    <div id="dlist"></div>
+    <p class="note">並び順は使ったデッキの数、同数なら試合の勝率です。入賞は優勝〜4位。入賞の記録がない大会では0になります。数が少ないうちは順位が入れ替わりやすく、勝率も大きく振れます。選手名は出していないので、使った人の数は分かりません。</p>
+  </div>`;
+  const draw=()=>{
+    const min=+document.getElementById('dmin').value;
+    const wr=x=>x.w+x.l?x.w/(x.w+x.l):0;
+    const arr=all.filter(x=>x.n>=min).sort((a,b)=>b.n-a.n||wr(b)-wr(a));
+    const rank=x=>1+all.filter(y=>y.n>x.n).length;
+    document.getElementById('dlist').innerHTML=arr.length?arr.slice(0,20).map(x=>{
+      const r=rank(x);
+      const feet=x.beys.map(b=>{const m=x.feet[b];return m?`<li><b>${esc(b)}</b>：${topList(m,4).map(([f,c])=>`${esc(f)} ×${c}`).join('、')}</li>`:''}).join('');
+      const fulls=[...x.full].filter(([,f])=>f.n>=2).sort((a,b)=>b[1].n-a[1].n);
+      return `<div class="dk"><div class="dkh"><span class="rk${r<=3?' t3':''}">${String(r).padStart(2,'0')}</span>${x.beys.map(b=>`<a class="bl link" href="${pHref('blade',b)}">${chip(b)}${esc(b)}</a>`).join('')}</div>
+        <p class="statline" style="margin-left:48px">使用<b>${x.n}</b>デッキ・試合勝率<b>${x.w+x.l?pct(x.w,x.w+x.l):'—'}</b>（${x.w}勝${x.l}敗）・入賞<b>${x.place}</b>回・優勝<b>${x.win}</b>回</p>
+        <div class="dkf">${feet?`カスタムの内訳（${x.withFoot}デッキ分）<ul>${feet}</ul>`:'カスタムの記録はありません'}
+        ${fulls.length?fulls.slice(0,2).map(([k,f])=>`<span class="perf">3枚とも同じカスタム：${esc(k)}<br>${f.n}回・${f.w}勝${f.l}敗・入賞${f.place}回・優勝${f.win}回</span>`).join(''):''}</div></div>`}).join('')
+      :'<p class="empty">この条件では、該当するデッキがありません。</p>';
+  };
+  document.getElementById('dmin').onchange=draw;draw();
 }
 
 function pageSearch(params){
@@ -1014,7 +1103,7 @@ function pageData(){
      ['p1_ratchet, p1_bit','ラチェット・ビット。ラチェットを付けないブレードとビットは「一体型」'],['p1_bit_type','ビットの公式タイプ（アタック／ディフェンス／スタミナ／バランス）'],
      ['point_side','その本を取った側（P1／P2）'],['finish','決まり手：SF／OF／BF／XF'],['points','その本の点（SF1・OF2・BF2・XF3）'],
      ['p1_total, p2_total','その本までの累計（空欄は0）'],['match_winner_side','試合の勝者側（P1／P2、空欄は不明）'],['missing_parts','パーツの一部が記録されていない側（P1・P2）'],
-     ['p1_deck, p2_deck','matches.csv：両者のデッキ（ブレード名を「 / 」区切り。CXはメインブレード）'],['p1_builds, p2_builds','構成まで分かるもの'],
+     ['build1〜3','decks.csv：3枚それぞれの構成（ブレード＋ラチェット＋ビット。記録のないデッキは空欄）'],['p1_deck, p2_deck','matches.csv：両者のデッキ（ブレード名を「 / 」区切り。CXはメインブレード）'],['p1_builds, p2_builds','構成まで分かるもの'],
      ['winner_side, p1_score, p2_score','試合の勝者側と得点'],['p1_finishes, p2_finishes','その試合で取った決まり手（カンマ区切り）'],
      ['bey1〜bey3, build1〜build3','decks.csv：3つのベイと構成'],['match_wins, match_losses','そのデッキのその大会での勝ち数・負け数'],
      ['format, participants','events.csv：形式と参加人数'],
@@ -1136,12 +1225,13 @@ function route(){
   const want=canonical(path,qs);
   if(want!==location.hash)history.replaceState(null,'',want);
   document.getElementById('gfilters').style.display=(seg[0]==='e'||seg[0]==='data')?'none':'';
-  const tab={'':'home',parts:'parts',p:'parts',search:'search',matchup:'matchup',finish:'finish',events:'events',e:'events',data:'data'}[seg[0]||''];
+  const tab={'':'home',parts:'parts',p:'parts',search:'search',matchup:'matchup',decks:'decks',finish:'finish',events:'events',e:'events',data:'data'}[seg[0]||''];
   document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.t===tab));
   if(seg[0]==='parts')pageParts(seg[1]);
   else if(seg[0]==='p')pagePart(seg[1],seg.slice(2).join('/'));
   else if(seg[0]==='search')pageSearch(qs);
   else if(seg[0]==='matchup')pageMatchup();
+  else if(seg[0]==='decks')pageDecks();
   else if(seg[0]==='finish')pageFinish();
   else if(seg[0]==='events')pageEvents();
   else if(seg[0]==='e')pageEvent(seg[1]);
