@@ -5,38 +5,52 @@ paths:
 ---
 
 ## score.html 保護（変更禁止）
-- `./font/DSEG7Classic-BoldItalic.ttf` のパスを変更しないこと
+
+> **2026-12-08 に Ver.35 デザイン（外部レビューの提案「B案」）へ切り替えた。** フォント・発光・色のルールはこの版に合わせて書き直している。
+> 見た目の上書きは `<style id="design-b">`（`</head>` の直前）に集めてある。上の基本スタイルを直接いじるより、このブロックで上書きする。
+> 切り替え前の見本と比較ページ（`score_design_b.html`・`design_compare.html`）は手元のみ（未コミット）。
+
+- `./font/ChakraPetch-BoldItalic.ttf`（スコアの数字）と `./font/DSEG7Classic-BoldItalic.ttf`（旧版との互換で同梱を続ける）のパスを変更しないこと
 - `body.pro-mode` / `body.green-mode` クラスの挙動を維持すること
 - iPhone 17 Pro Max 横向き最適化を維持すること
-- **フォント4種の用途分離は意図的**。統合・削減しないこと
+- **フォントは2種**（Ver.35〜。以前の4種の使い分けはやめた）。Orbitron・DSEG7 を戻さないこと
   | フォント | 用途 |
   |---|---|
-  | DSEG7 Classic | スコア数字（7セグ表示） |
-  | Chakra Petch | UIベース・名前入力・大会名入力 |
-  | Orbitron | システムボタン・ランク表記 |
-  | Noto Sans JP | 和文コメント・キャッチフレーズ |
-- **決まり手エフェクトのアニメーション4種は個別に維持**すること
-  （`xtreme-in` + `xtreme-pulse` / `burst-in` / `over-in` / `spin-in`）。
+  | Chakra Petch | 英数字すべて（スコアの数字は同梱の `Chakra Petch Local`、ほかは Google Fonts の太字斜体） |
+  | Noto Sans JP | 和文（選手名・コメント・キャッチフレーズ） |
+- **発光（外へ広がる光・ネオンの点滅）を使わない。** 平らな面・斜めの切り欠き（`--b-cut-*`）・細い線（上端や側面の色の線）で見せる
+  - 色は「ライム `--b-accent`（強調）＋ P1 シアン `--b-p1`＋ P2 クリムゾン `--b-p2`＋無彩色」に絞る。サイバーダークのテーマ色とは別系統（score.html は表示系のため）
+  - ランクは発光の代わりに色の札。XF だけ金色の札に光が走る（`b-shimmer`）。`gold-pulse` は使わない
+  - WINNER の帯は上下のライムの線。`win-gold-pulse` は止めている
+- **決まり手エフェクトの出現アニメーション4種は個別に維持**すること
+  （`xtreme-in` / `burst-in` / `over-in` / `spin-in`。`xtreme-pulse` の明滅は Ver.35 で外した）。
   共通アニメーションへの統合禁止。会場モニターは遠距離・視界の端から見られるため、
   決着を0.5秒で伝える大きな動きは**装飾ではなく機能**
+  - 決まり手のときだけ、文字の後ろに画面を斜めに横切る帯（`#effect-overlay:has(.effect-finish-style)::before`）を出す。READY SET・カウントダウン・NEXT では出さない
 - **カウントダウン演出3種も個別に維持**（`zoomInBounce` / `slideCutIn` / `explodeShoot`）
-- **ランク表示の多層Glow・`gold-pulse` を弱体化しないこと**（REFERENCE.md のランク仕様が正）
 - **システムボタンをドロワー等に収納しないこと**。`body.pro-mode`（`SYS_PRO` でリモート切替可）
   で全ボタンが消えるため、配信中のクリーン表示は既に解決済み。
   ドロワー化は本番中のタップ数を増やす改悪になる
-- 例外: **スコア本体のみ「座布団（半透明黒背景）＋ソリッドシャドウ」方式**を採用している。
-  カメラ映像の上で数字を確実に読ませるための措置。ここに Glow を戻さないこと
+  - ボタンは普段は控えめ（薄く表示）。点灯中は塗りつぶさず、上端のライムの線だけ（HUD・STAT は普段から点灯しているため）
+  - 絵文字は文字に置き換えている（PRO / HUD / STAT / UNDO、リプレイの LOOP・2X）
+- **スコアの数字は暗い板の上に白の斜体**（Ver.35〜。板の上端に選手の色の線）。縁取り（`-webkit-text-stroke`）は 0。
+  カメラ映像の上で数字を確実に読ませるため、板をなくしたり、Glow を足したりしないこと
+- **決まり手の割合は 2×2 の表＋色分けの横棒**（`.pv-finbar`。`renderFinishRates` を包んで更新）。ベイ名の枠は表の下端に合わせて置く（`layoutBeyBoxes()`）。登録ベイ3本までなら戦績と重ならない（2026-12-08 計測）
 - `peer.on('connection')` → `conn.on('data')` のハンドリング構造を変更しないこと
 - URL パラメータ自動接続 `score.html?peer=XXXX` の動作を維持すること
 
 ## score.html 固有仕様
 
-OBS用HUDディスプレイ（**受信専用**・Ver.34）。管理アプリから PeerJS で制御される。
+OBS用HUDディスプレイ（**受信専用**・Ver.35）。管理アプリから PeerJS で制御される。
 
 ### 状態の復元
 
 - `localStorage` キー: `tbh_score_match_state`（大会アプリのキーとは完全に別系統）
-- 保存内容: スコア・試合数・選手名・勝利ポイントモード・ベイブレード名等
+- 保存内容: スコア・試合数・選手名・勝利ポイントモード・ベイブレード名・戦績（RANK/BP/WR と決まり手率の母数 `finBase`）・大会ロゴ（`data:` の大きな画像は除く）・WINNER を出している側（`winner`）
+- **決着後に再読み込みしたら WINNER 表示も戻す**（戻さないと「決着済み」だけが残り、点数ボタンが効かなくなる）
+- **復元中は保存しない**（`isRestoringState`）。保存すると `savedAt` が更新され、再読み込みのたびに3時間の期限が延びて前回大会の WINNER が残り続ける
+- WINNER を出したら（決まり手ボタン・`P1_WIN`/`P2_WIN` のどちらでも）「決着済み」（`isFinished`）にする
+- 管理アプリからの ±1（`P1_PLUS` 等）も UNDO に積み、保存する。勝敗の判定はしない（点数の訂正用）
 - `saveMatchState()` が各操作時に保存、`restoreMatchState()` が起動時に復元
 - **保存から3時間（`MATCH_STATE_MAX_AGE_MS`）を超えた場合は復元せず破棄する**
   → 翌週の大会で OBS を起動したときに前回大会のスコアが表示される事故を防ぐため
@@ -47,6 +61,8 @@ OBS用HUDディスプレイ（**受信専用**・Ver.34）。管理アプリか�
 - `undoStack` にスナップショットを積み、直近 `UNDO_LIMIT`（20件）まで巻き戻せる
 - `pushUndoSnapshot()` で保存、`undoLastAction()` で復元
 - ボタンは画面右下（stats と winpoint の間）に配置
+- UNDO では点数・勝利点・決まり手の点灯に加え、選手名・ベイ名・戦績・WINNER 表示も戻す（`SYS_SWAP` の取り消しで左右がちぐはぐにならないように）
+- `P1_WIN`/`P2_WIN`・`SYS_SWAP`・管理アプリからの ±1 も UNDO に積む
 - `undoStack` は localStorage に保存しない（メモリ内のみ・リロードで消える）
 
 ### リプレイ
@@ -89,6 +105,9 @@ OBS用HUDディスプレイ（**受信専用**・Ver.34）。管理アプリか�
 - 接続ステータス（`#link-dot` の `connected` クラス）は「1本以上openなら点灯」
 - `broadcastToConns(msg)` は将来の全接続一斉送信用ヘルパー（現状未使用）
 - 既存の `data.type` ハンドラ群は無変更
+- **回線が切れたときは `scheduleReconnect()` で繋ぎ直す。** 2秒から倍々に間をあけ（最大30秒）、起動時オフラインなどで peer が破棄されていれば同じ接続コードで作り直す。画面には `RECONNECTING... (Ns)` と出る
+  - 理由: 以前は切れた直後に1回だけ `reconnect()` していたため、回線が戻る前は失敗と即再試行を繰り返し、起動時にオフラインだと再読み込みするまで繋がらなかった（2026-12 の外部レビューで判明）
+- `P1_WIN`/`P2_WIN`・`MATCH_COMMENT` の2.2秒遅らせた表示は、リセット・UNDO・`SET_MATCH`・`SYS_HIDE_WIN` で取り消す（前の試合の WINNER が次の試合に出ないように）
 
 ### iOSアプリ連携（BeyHUD）
 
@@ -101,7 +120,7 @@ OBS用HUDディスプレイ（**受信専用**・Ver.34）。管理アプリか�
 | `ReplayPlayerView` | リプレイ再生（AVPlayer）。リプレイ中のみ表示 |
 | WKWebView | score.html（HUD・PeerJS・スコア処理は従来通り） |
 
-- **score.html の原本はリポジトリ直下の1つだけ。** ビルド時の Run Script（本体は `ios/bundle_web.sh`）が `score.html`・`maintitle_white.png`・`torabo_logo.png`・`font/DSEG7Classic-BoldItalic.ttf`・`ios/mirror.html` をアプリに同梱する。score.html を直したらアプリを再ビルドするだけで反映される
+- **score.html の原本はリポジトリ直下の1つだけ。** ビルド時の Run Script（本体は `ios/bundle_web.sh`）が `score.html`・`maintitle_white.png`・`torabo_logo.png`・`font/ChakraPetch-BoldItalic.ttf`・`font/DSEG7Classic-BoldItalic.ttf`・`ios/mirror.html` をアプリに同梱する。score.html を直したらアプリを再ビルドするだけで反映される
 - **アプリに入る score.html のコピーだけ、CDN 読み込みを書き換える**（`bundle_web.sh`）。PeerJS / qrcodejs は同梱ファイル（`ios/vendor/`）から読み、Google Fonts は描画を止めない読み込み（`media="print" onload`）にする。ブラウザ版の score.html は CDN のまま
   - 理由: `<head>` の CDN 読み込みは描画を止めるため、会場 Wi-Fi が「つながっているがネットに出られない」状態だと **HUD が出ないまま固まり、タスクキルしても回線が戻るまで直らない**（2026-10-18・10-24 に実機で発生）
   - **score.html の CDN の URL・バージョンを変えたら、`ios/vendor/` のファイルと `bundle_web.sh` も合わせて更新すること。** 置換できないとビルドがエラーで止まる（気づかずに CDN 読み込みへ戻るのを防ぐ）

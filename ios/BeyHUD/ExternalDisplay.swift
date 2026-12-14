@@ -294,14 +294,23 @@ final class ExternalCameraView: UIView {
                                  Unmanaged.passUnretained(kCMSampleAttachmentKey_DisplayImmediately).toOpaque(),
                                  Unmanaged.passUnretained(kCFBooleanTrue).toOpaque())
         }
-        let renderer = displayLayer.sampleBufferRenderer
-        if renderer.status == .failed { renderer.flush() }
-        if renderer.isReadyForMoreMediaData { renderer.enqueue(copy) }
+        if #available(iOS 17.0, *) {
+            let renderer = displayLayer.sampleBufferRenderer
+            if renderer.status == .failed { renderer.flush() }
+            if renderer.isReadyForMoreMediaData { renderer.enqueue(copy) }
+        } else {
+            if displayLayer.status == .failed { displayLayer.flush() }
+            if displayLayer.isReadyForMoreMediaData { displayLayer.enqueue(copy) }
+        }
     }
 
     /// HDMI を抜いたとき。最後のコマを残さない
     func clear() {
-        displayLayer.sampleBufferRenderer.flush(removingDisplayedImage: true, completionHandler: nil)
+        if #available(iOS 17.0, *) {
+            displayLayer.sampleBufferRenderer.flush(removingDisplayedImage: true, completionHandler: nil)
+        } else {
+            displayLayer.flushAndRemoveImage()
+        }
     }
 }
 

@@ -8,6 +8,50 @@
 			<key>Type</key>
 			<string>PSGroupSpecifier</string>
 			<key>Title</key>
+			<string>空中接触の監視</string>
+			<key>FooterText</key>
+			<string>横から撮る監視用 iPhone は「監視カメラとして使う」をオン、スコアを出す iPhone は「監視カメラの警告を受け取る」をオンにし、両方のペア番号をそろえます。ネットがなくても近くにあれば自動でつながります。変更はアプリを終了して開き直すと反映されます。</string>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSToggleSwitchSpecifier</string>
+			<key>Title</key>
+			<string>監視カメラとして使う</string>
+			<key>Key</key>
+			<string>airMonitorMode</string>
+			<key>DefaultValue</key>
+			<false/>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSToggleSwitchSpecifier</string>
+			<key>Title</key>
+			<string>監視カメラの警告を受け取る</string>
+			<key>Key</key>
+			<string>airReceive</string>
+			<key>DefaultValue</key>
+			<false/>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSTextFieldSpecifier</string>
+			<key>Title</key>
+			<string>ペア番号</string>
+			<key>Key</key>
+			<string>airPairCode</string>
+			<key>DefaultValue</key>
+			<string>1</string>
+			<key>KeyboardType</key>
+			<string>NumberPad</string>
+			<key>AutocapitalizationType</key>
+			<string>None</string>
+			<key>AutocorrectionType</key>
+			<string>No</string>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSGroupSpecifier</string>
+			<key>Title</key>
 			<string>開発用</string>
 			<key>FooterText</key>
 			<string>オンにすると、HUD の乗らないカメラ映像と決まり手ボタンの時刻を「ファイル」→ BeyHUD → material に残します。1時間で数GB使います。空き容量が3GBを切ると自動で止まります。</string>

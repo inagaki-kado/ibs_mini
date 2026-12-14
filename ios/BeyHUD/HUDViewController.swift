@@ -15,6 +15,8 @@ final class HUDViewController: UIViewController, WKScriptMessageHandler, WKNavig
     private var transform = HUDTransform()
     /// 録画が途中で止まったときの警告（iPhone 側。「● REC」は録画に映るので出さない）
     private let recordingOverlay = RecordingOverlayView(showsRecBadge: false, dismissible: true)
+    /// 監視カメラからの「空中接触の疑い」の警告（iPhone 側だけ。HDMI＝観客向けには出さない）
+    private let airAlertOverlay = AirAlertOverlayView()
 
     override var prefersStatusBarHidden: Bool { true }
     override var prefersHomeIndicatorAutoHidden: Bool { true }
@@ -68,14 +70,20 @@ final class HUDViewController: UIViewController, WKScriptMessageHandler, WKNavig
         webView.scrollView.bounces = false
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         #if DEBUG
-        webView.isInspectable = true // Mac の Safari「開発」メニューからデバッグ可能にする
+        if #available(iOS 16.4, *) { webView.isInspectable = true } // Mac の Safari「開発」メニューからデバッグ可能にする
         #endif
         stageView.addSubview(webView)
         stageView.addSubview(recordingOverlay) // HUD より手前
+        stageView.addSubview(airAlertOverlay)
+        AirAlertCenter.shared.startIfEnabled() // 「設定」で警告を受け取るにしたときだけ無線を使う
+        NotificationCenter.default.addObserver(self, selector: #selector(applyAirDot),
+                                               name: AirAlertCenter.changed, object: nil)
 
         // iOS 標準の画面収録の開始・停止を見張る（RecordingMonitor）
-        registerForTraitChanges([UITraitSceneCaptureState.self]) { (self: Self, _: UITraitCollection) in
-            self.reportCaptureState()
+        if #available(iOS 17.0, *) {
+            registerForTraitChanges([UITraitSceneCaptureState.self]) { (self: Self, _: UITraitCollection) in
+                self.reportCaptureState()
+            }
         }
         NotificationCenter.default.addObserver(self, selector: #selector(reportCaptureState),
                                                name: UIApplication.didBecomeActiveNotification, object: nil)
@@ -121,6 +129,7 @@ final class HUDViewController: UIViewController, WKScriptMessageHandler, WKNavig
         replay.view.center = previewView.center
         webView.frame = local
         recordingOverlay.frame = local
+        airAlertOverlay.frame = local
         applyCurrentTransform()
         DisplayCoordinator.shared.mainStageChanged(stageView.bounds.size)
     }
@@ -189,6 +198,11 @@ final class HUDViewController: UIViewController, WKScriptMessageHandler, WKNavig
     /// 届いた値は、変わったときだけ診断ログに残す（判定がおかしいときに原因を追えるように）。
     private var lastCaptureRaw = ""
     @objc private func reportCaptureState() {
+        guard #available(iOS 17.0, *) else {
+            // iOS 16（iPhone X を監視カメラ以外で使う場合）: 画面の isCaptured だけで判断する
+            RecordingMonitor.shared.update(captured: UIScreen.main.isCaptured)
+            return
+        }
         let scene = view.window?.windowScene
         let sceneState = scene?.traitCollection.sceneCaptureState ?? traitCollection.sceneCaptureState
         let screenCaptured = (scene?.screen ?? UIScreen.main).isCaptured
@@ -329,6 +343,31 @@ final class HUDViewController: UIViewController, WKScriptMessageHandler, WKNavig
         lastHeartbeatReply = Date()
         startHeartbeat()
         startMirror()
+        applyAirDot() // 再読み込みで消えた印を戻す
+    }
+
+    /// 空中接触の疑いを、ラウンド表示（「BATTLE n」）のすぐ下の小さな点で知らせる。
+    /// 観客には意味が分からず、知っている人（審判・スタッフ）だけが気づける控えめな印。
+    /// score.html の DOM に足すので、HDMI 側にも複製されて同じ位置に出る。score.html の原本は変えない。
+    @objc private func applyAirDot() {
+        let color: String
+        switch AirAlertCenter.shared.alert {
+        case .suspect: color = "'#ff0055'" // cyber-red：疑いあり
+        case .test: color = "'#0ea5e9'"    // cyber-blue：テスト送信が届いた
+        default: color = "null"
+        }
+        let js = """
+        (function (c) {
+          var a = document.getElementById('battle-counter-area');
+          var d = document.getElementById('bey-air-dot');
+          if (!c) { if (d) d.remove(); return; }
+          if (!a) return;
+          if (!d) { d = document.createElement('div'); d.id = 'bey-air-dot'; a.appendChild(d); }
+          d.setAttribute('style', 'position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);' +
+            'width:12px;height:12px;border-radius:50%;background:' + c + ';box-shadow:0 0 6px ' + c + ';pointer-events:none;');
+        })(\(color));
+        """
+        webView.evaluateJavaScript(js, completionHandler: nil)
     }
 
     /// スマホ側 score.html の画面の変化を HDMI 側へ送り始める（最初に全体を送る）。

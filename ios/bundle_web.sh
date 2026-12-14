@@ -36,4 +36,5 @@ fi
 cp "${SRCROOT}/vendor/peerjs.min.js" "${SRCROOT}/vendor/qrcode.min.js" "${DST}/vendor/"
 cp "${SRC}/maintitle_white.png" "${SRC}/torabo_logo.png" "${DST}/"
 cp "${SRCROOT}/mirror.html" "${DST}/mirror.html"
-cp "${SRC}/font/DSEG7Classic-BoldItalic.ttf" "${DST}/font/"
+# Ver.35 からスコアの数字は同梱の Chakra Petch（ChakraPetch-BoldItalic.ttf）。DSEG7 は旧版との互換のため残す
+cp "${SRC}/font/DSEG7Classic-BoldItalic.ttf" "${SRC}/font/ChakraPetch-BoldItalic.ttf" "${DST}/font/"
