@@ -38,3 +38,5 @@ cp "${SRC}/maintitle_white.png" "${SRC}/torabo_logo.png" "${DST}/"
 cp "${SRCROOT}/mirror.html" "${DST}/mirror.html"
 # Ver.35 からスコアの数字は同梱の Chakra Petch（ChakraPetch-BoldItalic.ttf）。DSEG7 は旧版との互換のため残す
 cp "${SRC}/font/DSEG7Classic-BoldItalic.ttf" "${SRC}/font/ChakraPetch-BoldItalic.ttf" "${DST}/font/"
+# 2026-12-15〜 公式寄せデザイン（design-official）: 数字・英字は独自フォント IBC Score、和文の太字は Murecho Black（OFL）
+cp "${SRC}/font/IBCScore-HeavyItalic.ttf" "${SRC}/font/Murecho-Black.ttf" "${SRC}/font/Murecho-OFL.txt" "${DST}/font/"

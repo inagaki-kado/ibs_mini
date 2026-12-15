@@ -9,6 +9,14 @@ paths:
 > **2026-12-08 に Ver.35 デザイン（外部レビューの提案「B案」）へ切り替えた。** フォント・発光・色のルールはこの版に合わせて書き直している。
 > 見た目の上書きは `<style id="design-b">`（`</head>` の直前）に集めてある。上の基本スタイルを直接いじるより、このブロックで上書きする。
 > 切り替え前の見本と比較ページ（`score_design_b.html`・`design_compare.html`）は手元のみ（未コミット）。
+>
+> **2026-12-15 に「公式大会画面に寄せたデザイン」（design-official）を本番へ反映した。** 見本 `score_design_official.html` で Gemini レビュー3回を経たもの。
+> `<style id="design-official">`（design-b の後ろ）と `<script id="design-official-js">`（`</body>` の直前）を design-b の上に重ねて上書きしている。下の項目のうち design-b 時代の記述は、design-official で上書きされた部分を「→」で注記した。
+> - 画面の四隅に部品を分けて置く：左右端の縦長のポイント枠（何点先取かをマスで見せ、下端に点数）／上の角にベイ名の帯（黒地・緑の枠・タイプの丸アイコン）／下の角に選手カード（名前と、その上に RANK・BP・WR の1段）
+> - 決まり手ボタン（運営用）はポイント枠の内側。`body.pro-mode` で消える
+> - ALL 表示（`SHOW_ALL_BEYS`）は四隅の帯を隠し、画面中央に両者のデッキを大きく並べる（1人最大5本。`#of-deck`・`positionDeck()`）
+> - 長いベイ名・選手名は「…」で省略せず、文字を縮めて収める（`fitDeckRow()`・`fitName()`）
+> - 独自の部品は既存の要素（`#scoreN`・`#nameN` など）を移動・包むだけで、id と既存の処理は変えていない。`positionWinDisplay`・`adjustNameFontSize`・`createBitTypeIcon`・`updateBeybladeBar` は `window.X` で包んで上書きしている
 
 - `./font/ChakraPetch-BoldItalic.ttf`（スコアの数字）と `./font/DSEG7Classic-BoldItalic.ttf`（旧版との互換で同梱を続ける）のパスを変更しないこと
 - `body.pro-mode` / `body.green-mode` クラスの挙動を維持すること
@@ -18,8 +26,14 @@ paths:
   |---|---|
   | Chakra Petch | 英数字すべて（スコアの数字は同梱の `Chakra Petch Local`、ほかは Google Fonts の太字斜体） |
   | Noto Sans JP | 和文（選手名・コメント・キャッチフレーズ） |
+  - → design-official（2026-12-15〜）でスコア画面は次の2種を足した。どちらも `./font/` に同梱（パスを変えないこと）
+    | フォント | 用途 |
+    |---|---|
+    | IBC Score（`font/IBCScore-HeavyItalic.ttf`・`IBC Score Local`） | 点数・POINT・1P/2P・BATTLE・戦績・WINNER などの数字と英字。独自デザイン（`_make_hud_font.py` で生成。字形がもともと斜体なので `font-style: normal` で使う） |
+    | Murecho Black（`font/Murecho-Black.ttf`・`Murecho Local`。OFL、`font/Murecho-OFL.txt`） | ベイ名・選手名・WINNER の名前・コメントの和文 |
 - **発光（外へ広がる光・ネオンの点滅）を使わない。** 平らな面・斜めの切り欠き（`--b-cut-*`）・細い線（上端や側面の色の線）で見せる
   - 色は「ライム `--b-accent`（強調）＋ P1 シアン `--b-p1`＋ P2 クリムゾン `--b-p2`＋無彩色」に絞る。サイバーダークのテーマ色とは別系統（score.html は表示系のため）
+  - → design-official のスコア画面の部品は `--of-p1`（青 #22d3ee→#1d4ed8）／`--of-p2`（ピンク #ff2d87→#e11d48）／ベイ名の帯の枠 `--of-green`（#39e639）を使う。発光を使わない方針は同じ
   - ランクは発光の代わりに色の札。XF だけ金色の札に光が走る（`b-shimmer`）。`gold-pulse` は使わない
   - WINNER の帯は上下のライムの線。`win-gold-pulse` は止めている
 - **決まり手エフェクトの出現アニメーション4種は個別に維持**すること
@@ -35,7 +49,9 @@ paths:
   - 絵文字は文字に置き換えている（PRO / HUD / STAT / UNDO、リプレイの LOOP・2X）
 - **スコアの数字は暗い板の上に白の斜体**（Ver.35〜。板の上端に選手の色の線）。縁取り（`-webkit-text-stroke`）は 0。
   カメラ映像の上で数字を確実に読ませるため、板をなくしたり、Glow を足したりしないこと
+  - → design-official では点数をポイント枠の下端（暗い板）に移し、選手の色の数字にした。暗い板の上に置く・Glow を足さない、は同じ
 - **決まり手の割合は 2×2 の表＋色分けの横棒**（`.pv-finbar`。`renderFinishRates` を包んで更新）。ベイ名の枠は表の下端に合わせて置く（`layoutBeyBoxes()`）。登録ベイ3本までなら戦績と重ならない（2026-12-08 計測）
+  - → design-official では試合中の画面から決まり手率（`.fin-group`・`.pv-finbar`）を外し、ベイ名の帯は上の角に固定。次戦予告など別画面の決まり手表示は従来どおり
 - `peer.on('connection')` → `conn.on('data')` のハンドリング構造を変更しないこと
 - URL パラメータ自動接続 `score.html?peer=XXXX` の動作を維持すること
 
@@ -120,7 +136,7 @@ OBS用HUDディスプレイ（**受信専用**・Ver.35）。管理アプリか�
 | `ReplayPlayerView` | リプレイ再生（AVPlayer）。リプレイ中のみ表示 |
 | WKWebView | score.html（HUD・PeerJS・スコア処理は従来通り） |
 
-- **score.html の原本はリポジトリ直下の1つだけ。** ビルド時の Run Script（本体は `ios/bundle_web.sh`）が `score.html`・`maintitle_white.png`・`torabo_logo.png`・`font/ChakraPetch-BoldItalic.ttf`・`font/DSEG7Classic-BoldItalic.ttf`・`ios/mirror.html` をアプリに同梱する。score.html を直したらアプリを再ビルドするだけで反映される
+- **score.html の原本はリポジトリ直下の1つだけ。** ビルド時の Run Script（本体は `ios/bundle_web.sh`）が `score.html`・`maintitle_white.png`・`torabo_logo.png`・`font/ChakraPetch-BoldItalic.ttf`・`font/DSEG7Classic-BoldItalic.ttf`・`font/IBCScore-HeavyItalic.ttf`・`font/Murecho-Black.ttf`（＋`Murecho-OFL.txt`）・`ios/mirror.html` をアプリに同梱する。score.html を直したらアプリを再ビルドするだけで反映される
 - **アプリに入る score.html のコピーだけ、CDN 読み込みを書き換える**（`bundle_web.sh`）。PeerJS / qrcodejs は同梱ファイル（`ios/vendor/`）から読み、Google Fonts は描画を止めない読み込み（`media="print" onload`）にする。ブラウザ版の score.html は CDN のまま
   - 理由: `<head>` の CDN 読み込みは描画を止めるため、会場 Wi-Fi が「つながっているがネットに出られない」状態だと **HUD が出ないまま固まり、タスクキルしても回線が戻るまで直らない**（2026-10-18・10-24 に実機で発生）
   - **score.html の CDN の URL・バージョンを変えたら、`ios/vendor/` のファイルと `bundle_web.sh` も合わせて更新すること。** 置換できないとビルドがエラーで止まる（気づかずに CDN 読み込みへ戻るのを防ぐ）

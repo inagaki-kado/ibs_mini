@@ -966,6 +966,198 @@
         #break-nb-p2 { border-right: 4px solid var(--b-p2); padding-right: 10px; }
         #break-nb-vs { color: var(--b-accent) !important; }
     </style>
+    <!-- ===== 公式大会画面に寄せたスコア画面（design-official。2026-12-15 に見本から本番へ反映）。design-b の上に重ねて上書きする ===== -->
+    <style id="design-official">
+        @font-face { font-family: 'IBC Score Local'; src: url('./font/IBCScore-HeavyItalic.ttf') format('truetype'); font-weight: 900; font-style: normal; font-display: block; }  /* 字形がもともと斜体なので normal として登録（ブラウザが二重に傾けないように） */
+        @font-face { font-family: 'Murecho Local'; src: url('./font/Murecho-Black.ttf') format('truetype'); font-weight: 900; font-style: normal; font-display: swap; }
+        :root {
+            --of-jp: 'Murecho Local', 'Noto Sans JP', sans-serif;
+            --of-num: 'IBC Score Local', 'Chakra Petch', sans-serif;   /* 数字・英字の定型文字（独自デザイン） */
+            --of-p1: #22d3ee; --of-p1-deep: #1d4ed8;   /* 左：青 */
+            --of-p2: #ff2d87; --of-p2-deep: #e11d48;   /* 右：ピンク */
+            --of-green: #39e639;                        /* ベイ名の帯の枠 */
+            --of-ink: rgba(8, 9, 12, 0.92);
+            --of-top: 72px;   /* 運営ボタン（上の角）の下から並べる */
+            --of-bot: 72px;   /* 運営ボタン（下の角）の上まで */
+            --of-gw: clamp(60px, 11vh, 96px);           /* ポイント枠の幅 */
+            --of-side-l: calc(max(0px, var(--safe-left, 0px)) + 10px);
+            --of-side-r: calc(max(0px, var(--safe-right, 0px)) + 10px);
+            --of-card-h: clamp(46px, 10vh, 70px);
+            --of-card-w: clamp(230px, 31vw, 400px);
+        }
+        body.pro-mode { --of-top: 12px; --of-bot: 12px; }
+
+        /* もとの左上・右上のかたまりを解体し、部品ごとに四隅へ置く */
+        .player-wrapper, body.pro-mode .player-wrapper, body.replay-mode .player-wrapper { position: static !important; }
+        .stats-row { display: contents !important; }
+        .buttons-stats-col { display: contents !important; }
+
+        /* ---------- 左右端のポイント枠 ---------- */
+        .of-gauge {
+            position: fixed; z-index: 60; width: var(--of-gw);
+            top: calc(var(--of-top) + clamp(48px, 9vh, 64px) + 8px); bottom: var(--of-bot);
+            padding: 3px; box-sizing: border-box; pointer-events: none;
+        }
+        .of-gauge.p1 { left: var(--of-side-l); background: linear-gradient(180deg, var(--of-p1) 0%, var(--of-p1-deep) 100%); }
+        .of-gauge.p2 { right: var(--of-side-r); background: linear-gradient(180deg, var(--of-p2) 0%, var(--of-p2-deep) 100%); }
+        .of-gauge-in { height: 100%; background: var(--of-ink); display: flex; flex-direction: column; align-items: stretch; padding: 6px 6px 0; box-sizing: border-box; gap: 6px; }
+        .of-slots { flex: 1 1 auto; display: flex; flex-direction: column-reverse; gap: 5px; min-height: 0; }
+        .of-tag { flex: 0 0 auto; text-align: center; font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-style: italic; font-size: clamp(14px, 3.8vh, 22px); line-height: 1.2; letter-spacing: 0.04em; color: #04121a; padding: 1px 0; }
+        .of-gauge.p1 .of-tag { background: var(--of-p1); }
+        .of-gauge.p2 .of-tag { background: var(--of-p2); color: #2b0c1a; }
+        /* 空きマスも選手の色の枠で見せる（何点先取か・残り何点かが遠くから読めるように） */
+        .of-slot { flex: 1 1 0; min-height: 5px; border: 3px solid; background: rgba(255,255,255,0.04); transition: background 0.25s, border-color 0.25s; }
+        .of-gauge.p1 .of-slot { border-color: rgba(34, 211, 238, 0.9); }
+        .of-gauge.p2 .of-slot { border-color: rgba(255, 45, 135, 0.9); }
+        .of-gauge.p1 .of-slot.on { background: linear-gradient(180deg, var(--of-p1), var(--of-p1-deep)); border-color: var(--of-p1); }
+        .of-gauge.p2 .of-slot.on { background: linear-gradient(180deg, var(--of-p2), var(--of-p2-deep)); border-color: var(--of-p2); }
+        .of-slots.many { gap: 3px; }
+        .of-pt { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; padding: 4px 0 5px; }
+        .of-pt .score-container { background: none !important; clip-path: none !important; box-shadow: none !important; padding: 0 !important; }
+        .of-pt .score { font-size: clamp(52px, 15vh, 112px) !important; line-height: 0.88 !important; min-width: 0 !important; text-shadow: none !important; letter-spacing: -0.04em; }
+        .of-pt.two .score { font-size: clamp(34px, 9.5vh, 72px) !important; }  /* 10点以上 */
+        .of-gauge.p1 .of-pt .score { color: var(--of-p1) !important; }
+        .of-gauge.p2 .of-pt .score { color: var(--of-p2) !important; }
+        .of-pt-label { font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-style: italic; font-size: clamp(9px, 2.1vh, 15px); letter-spacing: 0.06em; color: #fff; line-height: 1; margin-top: 7px; }
+
+        /* ---------- 上の角：ベイ名の帯（黒地・緑の枠・白の極太文字） ---------- */
+        .beyblade-box {
+            top: var(--of-top) !important; bottom: auto !important;
+            height: clamp(48px, 9vh, 64px) !important; width: clamp(240px, 34vw, 480px) !important;
+            background: var(--of-green) !important; border: none !important;
+            font-family: var(--of-jp) !important; font-weight: 900 !important; font-style: normal !important;
+            padding: 2px 24px 2px 16px !important; transition: top 0.3s;
+        }
+        .beyblade-box::before { content: ''; position: absolute; inset: 3px; z-index: 0; background: #08090c; }
+        .beyblade-box > * { position: relative; z-index: 1; }
+        .beyblade-box.p1 { left: var(--of-side-l) !important; right: auto !important; clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%) !important; }
+        .beyblade-box.p1::before { clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
+        .beyblade-box.p2 { right: var(--of-side-r) !important; left: auto !important; clip-path: polygon(0 0, 100% 0, 100% 100%, 18px 100%) !important; padding: 2px 16px 2px 24px !important; }
+        .beyblade-box.p2::before { clip-path: polygon(0 0, 100% 0, 100% 100%, 16px 100%); }
+        .beyblade-box .bey-text { font-family: var(--of-jp) !important; font-weight: 900 !important; }
+        .beyblade-box.all-mode { height: auto !important; }
+        .beyblade-box.p1, .beyblade-box.p2 { border: none !important; }   /* 本体（design-b）の太さ 5px の縦線を打ち消す */
+        /* タイプのアイコンは帯の高さいっぱいの丸で見せる（小さな文字ラベルは遠くから読めないので外す） */
+        .beyblade-box:not(.all-mode) .bey-type svg { width: clamp(32px, 7vh, 50px) !important; height: clamp(32px, 7vh, 50px) !important; }
+        .beyblade-box:not(.all-mode) .bey-type .bt-label { display: none !important; }
+
+        /* ---------- 下の角：選手カード（肩書きの帯＋名前＋X） ---------- */
+        .name-input {
+            position: fixed !important; z-index: 62; bottom: var(--of-bot); margin: 0 !important;
+            width: var(--of-card-w) !important; height: var(--of-card-h) !important; line-height: var(--of-card-h) !important;
+            font-family: var(--of-jp) !important; font-weight: 900 !important; font-style: normal !important;
+            font-size: clamp(20px, 5.4vh, 38px) !important; letter-spacing: 0.04em !important;
+            color: #fff !important; background: transparent !important; border-radius: 0 !important;
+            box-shadow: none !important; text-shadow: none !important; border: none !important;
+            clip-path: none !important; text-overflow: clip !important; transition: bottom 0.3s;   /* 「…」で省略せず、JS（fitName）で縮めて収める */
+        }
+        .of-card { position: fixed; z-index: 61; bottom: var(--of-bot); width: var(--of-card-w); height: var(--of-card-h); pointer-events: none; transition: bottom 0.3s; }
+        .of-card::before { content: ''; position: absolute; inset: 3px; background: #08090c; }
+        .of-card.p1 { left: calc(var(--of-side-l) + var(--of-gw) + 8px); background: var(--of-p1); clip-path: polygon(0 0, 100% 0, calc(100% - 20px) 100%, 0 100%); }
+        .of-card.p1::before { clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%); }
+        .of-card.p2 { right: calc(var(--of-side-r) + var(--of-gw) + 8px); background: var(--of-p2); clip-path: polygon(20px 0, 100% 0, 100% 100%, 0 100%); }
+        .of-card.p2::before { clip-path: polygon(18px 0, 100% 0, 100% 100%, 0 100%); }
+        .name-input.name-len-m  { font-size: clamp(18px, 4.6vh, 32px) !important; }
+        .name-input.name-len-l  { font-size: clamp(15px, 3.8vh, 26px) !important; }
+        .name-input.name-len-xl { font-size: clamp(12px, 3.1vh, 21px) !important; }
+        #p1-wrapper .name-input, #p2-wrapper .name-input { border: none !important; }   /* 同上 */
+        #p1-wrapper .name-input {
+            left: calc(var(--of-side-l) + var(--of-gw) + 8px); text-align: left !important;
+            padding: 0 30px 0 16px !important;
+        }
+        #p2-wrapper .name-input {
+            right: calc(var(--of-side-r) + var(--of-gw) + 8px); text-align: right !important;
+            padding: 0 16px 0 30px !important;
+        }
+
+        /* 肩書きの帯の代わりに戦績を1段で（RANK・BP・WR） */
+        .player-stats-block {
+            position: fixed !important; z-index: 61; margin: 0 !important;
+            bottom: calc(var(--of-bot) + var(--of-card-h) - 1px); width: auto !important; max-width: var(--of-card-w);
+            flex-direction: row !important; flex-wrap: wrap; align-items: center; gap: 2px 10px !important;
+            background: #000 !important; padding: 3px 12px 4px !important; transition: bottom 0.3s;
+        }
+        #p1-wrapper .player-stats-block { left: calc(var(--of-side-l) + var(--of-gw) + 8px); border-left: none !important; border-top: 2px solid var(--of-p1); clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 100%, 0 100%); padding-right: 20px !important; }
+        #p2-wrapper .player-stats-block { right: calc(var(--of-side-r) + var(--of-gw) + 8px); border-right: none !important; border-top: 2px solid var(--of-p2); clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%); padding-left: 20px !important; justify-content: flex-end; }
+        .player-stats-block .fin-group { display: none !important; }  /* 決まり手率は試合中の画面から外す */
+        .player-stats-block .s-label { font-size: clamp(12px, 3vh, 16px) !important; }
+        .player-stats-block .s-val { font-size: clamp(15px, 4.2vh, 23px) !important; }
+        .player-stats-block .rank-num { font-size: clamp(15px, 4.2vh, 23px) !important; }
+        .player-stats-block .pv-finbar { display: none !important; }
+        .stat-item { gap: 4px; }
+
+        /* 決まり手ボタン（運営用）はポイント枠の内側、縦中央 */
+        .buttons-col {
+            position: fixed; z-index: 64; top: calc(var(--of-top) + clamp(48px, 9vh, 64px) + 8px);
+            flex-direction: column !important; gap: 6px !important;
+        }
+        #p1-wrapper .buttons-col { left: calc(var(--of-side-l) + var(--of-gw) + 8px); }
+        #p2-wrapper .buttons-col { right: calc(var(--of-side-r) + var(--of-gw) + 8px); }
+
+        /* 大会名は上の中央（BATTLE の下）へ。下の中央は試合後コメントとカードのために空ける */
+        #tournament-title-area { top: calc(var(--of-top) + 12px) !important; bottom: auto !important; width: auto !important; max-width: calc(100vw - 2 * (clamp(240px, 34vw, 480px) + 18px)); }
+        #tournament-title-area .tournament-input { width: 100% !important; font-size: clamp(11px, 2.7vh, 16px) !important; color: #fff !important; text-shadow: none !important; }
+        #tournament-name-1 { field-sizing: content; min-width: 6em; max-width: 100%; text-overflow: ellipsis; background: rgba(8, 9, 12, 0.85) !important; padding: 2px 12px !important; box-sizing: border-box; }
+        #match-round-label:not(:empty) { background: rgba(8, 9, 12, 0.85); padding: 1px 10px; }
+        body.pro-mode #tournament-title-area { top: 58px !important; }
+        #link-code-display { top: auto !important; bottom: 22px !important; left: 50% !important; transform: translateX(-50%) !important; }
+
+        /* 数字・英字の定型文字は独自フォント（IBC Score）。斜体と太さはフォント自体が持つ */
+        .of-pt .score, .of-pt-label, .of-tag,
+        #battle-counter-area .battle-label, #battle-counter-area .battle-ordinal,
+        .player-stats-block .s-label, .player-stats-block .s-val, .player-stats-block .rank-num, .player-stats-block .rank-f,
+        .win-label { font-family: var(--of-num) !important; font-weight: 900 !important; font-style: normal !important; }
+        .of-pt .score { letter-spacing: 0 !important; }
+        .player-stats-block .s-label { letter-spacing: 0.04em !important; }
+
+        /* WINNER・コメントなど和文の大見出しも同じ極太に */
+        .win-name, .nb-player, #match-comment-box { font-family: var(--of-jp) !important; }
+
+        /* HUD 非表示・リプレイ中の扱いをもとの部品にそろえる */
+        body.hud-hidden .of-gauge, body.hud-hidden .of-card { display: none !important; }
+
+        /* ===== ALL 表示（デッキ全体）：画面中央に大きく並べる。四隅の帯は隠す ===== */
+        .beyblade-box.all-mode { display: none !important; }
+        #of-deck {
+            position: fixed; z-index: 70; display: none; gap: clamp(10px, 2vw, 24px); pointer-events: none;
+            left: 0; right: 0; top: 0; transform-origin: top center;   /* 位置と縮小率は JS（positionDeck）で決める */
+            justify-content: center; align-items: flex-start;
+        }
+        #of-deck.show { display: flex; }
+        body.hud-hidden #of-deck, body.replay-mode #of-deck { display: none !important; }
+        .of-deck-col { flex: 1 1 0; min-width: 0; max-width: 560px; position: relative; padding: 3px; }
+        .of-deck-col.empty { display: none; }
+        .of-deck-col.p1 { background: var(--of-p1); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%); }
+        .of-deck-col.p2 { background: var(--of-p2); clip-path: polygon(0 0, 100% 0, 100% 100%, 22px 100%, 0 calc(100% - 22px)); }
+        .of-deck-col::before { content: ''; position: absolute; inset: 3px; background: rgba(8, 9, 12, 0.94); clip-path: inherit; }
+        .of-deck-col > * { position: relative; }
+        .of-deck-tag {
+            font-family: var(--of-num); font-weight: 900; font-size: clamp(15px, 4.4vh, 26px); line-height: 1.25;
+            padding: 0 14px; color: #04121a; width: max-content;
+        }
+        .of-deck-col.p1 .of-deck-tag { background: var(--of-p1); }
+        .of-deck-col.p2 .of-deck-tag { background: var(--of-p2); color: #2b0c1a; margin-left: auto; }
+        .of-deck-list { padding: 4px 14px 14px; }
+        .of-deck-row {
+            display: flex; align-items: center; gap: 0.4em; height: clamp(30px, 9.5vh, 60px);
+            font-size: clamp(16px, 5.6vh, 36px); border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+        }
+        .of-deck-row:last-child { border-bottom: none; }
+        .of-deck-col.p2 .of-deck-row { flex-direction: row-reverse; }
+        .of-deck-row .bey-type { flex: 0 0 auto; display: flex; }
+        .of-deck-row .bey-type svg { width: 1.25em !important; height: 1.25em !important; }
+        .of-deck-row .bey-type .bt-label { display: none !important; }
+        .of-deck-name {
+            flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap;   /* 「…」で省略せず、JS で文字を縮めて収める */
+            font-family: var(--of-jp); font-weight: 900; color: #fff; line-height: 1.2;
+        }
+        .of-deck-col.p2 .of-deck-name { text-align: right; }
+        body.pro-mode .buttons-col { display: none !important; }  /* 配信中は決まり手ボタンも消す（採点はリモート・テンキー） */
+        body.replay-mode .player-stats-block, body.replay-mode .buttons-col { display: none !important; }
+        body.replay-mode .of-gauge { opacity: 0.55; }
+        body.replay-mode .of-card { display: none !important; }   /* リプレイ中は名前の欄が消えるので、枠も消す */
+        body.pro-mode.replay-mode .of-gauge, body.pro-mode.replay-mode .of-card { display: none !important; }
+    </style>
 </head>
 <body>
     <!-- XTREME FINISH フラッシュオーバーレイ -->
@@ -3628,6 +3820,253 @@
             window.renderFinishRates = function (side) { orig(side); updateBar(side); };
             updateBar(1); updateBar(2);
         }
+    })();
+    </script>
+    <!-- ===== ポイント枠・カードの枠・タイプ別アイコンを組み立てる（design-official） ===== -->
+    <script id="design-official-js">
+    (function () {
+        const hud = document.getElementById('main-hud');
+        if (!hud) return;
+        const gauges = {};
+        [1, 2].forEach(p => {
+            const g = document.createElement('div');
+            g.className = `of-gauge p${p}`;
+            g.innerHTML = `<div class="of-gauge-in"><div class="of-tag">${p}P</div><div class="of-slots"></div><div class="of-pt"></div></div>`;
+            hud.appendChild(g);
+            // 点数（#scoreN を含む板）をポイント枠の下端へ移す。id は変えないので既存の処理はそのまま動く
+            const sc = document.querySelector(`#p${p}-wrapper .score-container`);
+            const pt = g.querySelector('.of-pt');
+            if (sc) pt.appendChild(sc);
+            const lab = document.createElement('div');
+            lab.className = 'of-pt-label'; lab.textContent = 'POINT';
+            pt.appendChild(lab);
+            // 選手カードの枠（色の板＋黒の板）。入力欄はこの上に透明で重なる
+            const card = document.createElement('div');
+            card.className = `of-card p${p}`;
+            const nameEl = document.getElementById(`name${p}`);
+            if (nameEl) nameEl.parentNode.insertBefore(card, nameEl); else hud.appendChild(card);
+            gauges[p] = { el: g, slots: g.querySelector('.of-slots'), pt: pt, n: -1, on: -1 };
+        });
+
+        function limitOf(p) {
+            try {
+                const l = (typeof limitFor === 'function') ? limitFor(p) : 4;
+                return Number.isFinite(l) && l > 0 ? Math.min(l, 12) : 4;
+            } catch (e) { return 4; }
+        }
+        function scoreOf(p) {
+            const el = document.getElementById(`score${p}`);
+            const v = parseInt(el && el.textContent, 10);
+            return Number.isFinite(v) ? v : 0;
+        }
+        function render() {
+            [1, 2].forEach(p => {
+                const g = gauges[p];
+                const n = limitOf(p), on = Math.min(scoreOf(p), n);
+                if (n !== g.n) {
+                    g.slots.innerHTML = '';
+                    for (let i = 0; i < n; i++) { const s = document.createElement('div'); s.className = 'of-slot'; g.slots.appendChild(s); }
+                    g.slots.classList.toggle('many', n > 6);
+                    g.n = n; g.on = -1;
+                }
+                g.pt.classList.toggle('two', scoreOf(p) >= 10);
+                if (on !== g.on) {
+                    // column-reverse なので先頭の子が一番下（点が下から積み上がる）
+                    [...g.slots.children].forEach((s, i) => s.classList.toggle('on', i < on));
+                    g.on = on;
+                }
+            });
+        }
+        render();
+        // 点数・勝利点の変化は多くの経路（PeerJS・ボタン・UNDO・復元）から来るので、表示側で見張る
+        [1, 2].forEach(p => {
+            const el = document.getElementById(`score${p}`);
+            if (el) new MutationObserver(render).observe(el, { childList: true, characterData: true, subtree: true });
+        });
+        ['btn-winpoint', 'btn-winpoint2'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) new MutationObserver(render).observe(el, { childList: true, characterData: true, subtree: true });
+        });
+        setInterval(render, 1000); // 念のための見直し（勝利点の受信など）
+
+        // タイプ別アイコン（独自デザイン・公式アイコンの複製ではない）。色の輪の中に、太く大きな絵を入れる
+        const OF_TYPE_ICON = {
+            attack:  { label: 'アタック',     color: '#0ea5e9',
+                       glyph: '<path d="M14.6 1.8 4.8 13.6h6.1L8.9 22.2 19.4 9.6h-6.3l2.7-7.8z" fill="currentColor"/>' },
+            defense: { label: 'ディフェンス', color: '#22c55e',
+                       glyph: '<path d="M12 1.8 3.8 5v6.2c0 5.1 3.5 9.2 8.2 11 4.7-1.8 8.2-5.9 8.2-11V5z" fill="currentColor"/>' },   // 盾は塗りつぶし（小さいサイズで三点と見分ける）
+            stamina: { label: 'スタミナ',     color: '#ffaa00',
+                       glyph: '<path d="M12.3 12a1.7 1.7 0 1 1 1.7-1.7c0 2.9-2.4 5.1-5.1 5.1S4 13.1 4 10.3A6.9 6.9 0 0 1 10.9 3.4c4.7 0 8.5 3.8 8.5 8.5 0 5.4-4.4 9.4-9.6 9.4" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/>' },
+            balance: { label: 'バランス',     color: '#ff0055',
+                       glyph: '<path d="M12 6.4 6.6 16.2h10.8z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter"/>' +
+                              '<circle cx="12" cy="6.4" r="3.6" fill="currentColor"/><circle cx="6.6" cy="16.2" r="3.6" fill="currentColor"/><circle cx="17.4" cy="16.2" r="3.6" fill="currentColor"/>' }
+        };
+        window.createBitTypeIcon = function (type) {
+            const info = OF_TYPE_ICON[type];
+            if (!info) return null;
+            const wrap = document.createElement('span');
+            wrap.className = 'bey-type';
+            wrap.title = info.label;
+            wrap.innerHTML =
+                `<svg viewBox="0 0 32 32" aria-hidden="true">` +
+                `<circle cx="16" cy="16" r="15" fill="${info.color}"/>` +
+                `<circle cx="16" cy="16" r="13" fill="#08090c"/>` +
+                `<g transform="translate(3.6 3.6) scale(1.033)" style="color:${info.color}">${info.glyph}</g></svg>` +
+                `<span class="bt-label" style="color:${info.color}">${info.label}</span>`;
+            return wrap;
+        };
+
+        // 長い選手名：カードの幅に収まるまで文字を小さくする（下限 11px）
+        function fitName(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            // 名前は省略しない。幅の比率でおおよそ縮めてから、1px ずつ詰めて1行に収める（下限 4px）
+            el.style.removeProperty('font-size');
+            const cs = getComputedStyle(el);
+            const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+            const avail = el.clientWidth - pad;
+            if (avail <= 0 || el.scrollWidth <= el.clientWidth + 1) return;
+            let size = parseFloat(cs.fontSize);
+            size = Math.max(4, Math.floor(size * avail / Math.max(1, el.scrollWidth - pad)));
+            el.style.setProperty('font-size', size + 'px', 'important');
+            while (el.scrollWidth > el.clientWidth + 1 && size > 4) {
+                size -= 1;
+                el.style.setProperty('font-size', size + 'px', 'important');
+            }
+        }
+        const origAdjust = window.adjustNameFontSize;
+        if (typeof origAdjust === 'function') {
+            window.adjustNameFontSize = function (id) { origAdjust(id); fitName(id); };
+        }
+        const fitBoth = () => { fitName('name1'); fitName('name2'); };
+        window.addEventListener('resize', fitBoth);
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitBoth);
+        fitBoth();
+
+        // ---------- ALL 表示（デッキ全体）：画面中央に大きく並べる（各選手 最大5本） ----------
+        // 四隅のベイ名の帯は ALL 表示の間は隠し（CSS）、代わりに中央のパネルを出す
+        const DECK_MAX = 5;
+        const deck = document.createElement('div');
+        deck.id = 'of-deck';
+        deck.innerHTML = [1, 2].map(p => `<div class="of-deck-col p${p}"><div class="of-deck-tag">${p}P</div><div class="of-deck-list"></div></div>`).join('');
+        document.body.appendChild(deck);
+        function fitDeckRow(row) {
+            const t = row.querySelector('.of-deck-name');
+            // ベイ名は省略しない。幅の比率でおおよそ縮めてから、1px ずつ詰めて1行に収める（下限 4px）
+            t.style.fontSize = '';
+            const w = t.clientWidth;
+            if (!w) return;
+            let fs = parseFloat(getComputedStyle(t).fontSize);
+            if (t.scrollWidth > w + 0.5) {
+                fs = Math.max(4, Math.floor(fs * w / t.scrollWidth));
+                t.style.fontSize = fs + 'px';
+                while (t.scrollWidth > w + 0.5 && fs > 4) { fs -= 1; t.style.fontSize = fs + 'px'; }
+            }
+        }
+        function renderDeck() {
+            const list = (typeof allBeysList !== 'undefined') ? allBeysList : null;
+            const on = !!(list && ((list[1] || []).length || (list[2] || []).length));
+            deck.classList.toggle('show', on);
+            if (!on) return;
+            [1, 2].forEach(p => {
+                const box = deck.querySelector(`.of-deck-col.p${p} .of-deck-list`);
+                box.textContent = '';
+                (list[p] || []).slice(0, DECK_MAX).forEach(name => {
+                    const row = document.createElement('div');
+                    row.className = 'of-deck-row';
+                    const icon = createBitTypeIcon(getBitTypeFromBeyName(name));
+                    if (icon) row.appendChild(icon);
+                    const t = document.createElement('span');
+                    t.className = 'of-deck-name';
+                    t.textContent = name;
+                    row.appendChild(t);
+                    box.appendChild(row);
+                });
+                deck.querySelector(`.of-deck-col.p${p}`).classList.toggle('empty', !(list[p] || []).length);
+            });
+            positionDeck();
+        }
+        // 置き場所：左右はポイント枠（運営表示では X/B/O/S も）の内側、上下は BATTLE・大会名の下から戦績の帯の上まで。
+        // 入り切らないときは全体を縮める
+        function positionDeck() {
+            if (!deck.classList.contains('show')) return;
+            const rect = q => { const e = document.querySelector(q); const r = e && e.getBoundingClientRect(); return r && r.height ? r : null; };
+            const g1 = rect('.of-gauge.p1'), g2 = rect('.of-gauge.p2');
+            const b1 = rect('#p1-wrapper .buttons-col'), b2 = rect('#p2-wrapper .buttons-col');
+            const left = Math.max(g1 ? g1.right : 0, b1 ? b1.right : 0) + 12;
+            const right = window.innerWidth - Math.min(g2 ? g2.left : window.innerWidth, b2 ? b2.left : window.innerWidth) + 12;
+            let top = 0;
+            ['#battle-counter-area', '#tournament-title-area'].forEach(q => { const r = rect(q); if (r) top = Math.max(top, r.bottom); });
+            let bottom = window.innerHeight;
+            document.querySelectorAll('.player-stats-block, .name-input').forEach(e => {
+                const r = e.getBoundingClientRect(); if (r.height) bottom = Math.min(bottom, r.top);
+            });
+            top += 8; bottom -= 8;
+            deck.style.left = left + 'px'; deck.style.right = right + 'px';
+            deck.style.transform = 'none';
+            deck.querySelectorAll('.of-deck-row').forEach(fitDeckRow);
+            const h = deck.offsetHeight, avail = Math.max(40, bottom - top);
+            const k = Math.min(1, avail / h);
+            deck.style.top = (top + (avail - h * k) / 2) + 'px';
+            deck.style.transform = k < 1 ? `scale(${k})` : 'none';
+        }
+        const origUpdateBar = window.updateBeybladeBar;
+        if (typeof origUpdateBar === 'function') {
+            window.updateBeybladeBar = function () {
+                const r = origUpdateBar.apply(this, arguments);
+                renderDeck();
+                return r;
+            };
+        }
+        window.addEventListener('resize', positionDeck);
+        setInterval(positionDeck, 1000);   // PRO 切り替え・フォント読み込み・名前の変更などで場所が変わっても追いかける
+
+        // ---------- 起動時の描き直し ----------
+        // 保存した試合の復元（restoreMatchState）は、このブロックのコードより先に動く。
+        // そのため、ベイ名の帯のアイコンと WINNER の位置が差し替え前のまま残る。ここで描き直す。
+        const redrawAll = () => {
+            if (typeof beybladeP1 !== 'undefined' && typeof updateBeybladeBar === 'function') {
+                window.updateBeybladeBar(1, beybladeP1);
+                window.updateBeybladeBar(2, beybladeP2);
+            }
+            renderDeck();
+            window.positionWinDisplay();
+        };
+        redrawAll();
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(redrawAll);
+        // 起動直後は配置が固まる前に WINNER の位置を計算してしまうことがある。読み込み完了後と、毎秒の見直しでも計算し直す
+        window.addEventListener('load', redrawAll);
+        setInterval(() => {
+            const w = document.getElementById('win-display');
+            if (w && w.classList.contains('show-win')) window.positionWinDisplay();
+        }, 1000);
+
+        // WINNER の帯：点数が左右の端に移ったので、ポイント枠の間・上の帯と下のカードの間の中央に置く
+        window.positionWinDisplay = function () {
+            const el = document.getElementById('win-display');
+            const fg = el && el.querySelector('.win-fg-box');
+            if (!fg) return;
+            const w = fg.offsetWidth, h = fg.offsetHeight;
+            if (!w || !h) return;
+            const rect = q => { const e = document.querySelector(q); return e ? e.getBoundingClientRect() : null; };
+            const g1 = rect('.of-gauge.p1'), g2 = rect('.of-gauge.p2');
+            const b1 = rect('.buttons-col'), bc = rect('#battle-counter-area');
+            const sideGap = (b1 && b1.width ? b1.width : 0) + 20;
+            const leftEdge = g1 ? g1.right + sideGap : 0;
+            const rightEdge = g2 ? g2.left - sideGap : window.innerWidth;
+            let topEdge = bc ? bc.bottom : 0;
+            ['#beyblade-box-p1', '#beyblade-box-p2', '#tournament-title-area'].forEach(q => {
+                const r = rect(q); if (r && r.height) topEdge = Math.max(topEdge, r.bottom);
+            });
+            let bottomEdge = window.innerHeight;
+            document.querySelectorAll('.player-stats-block, .name-input').forEach(e => {
+                const r = e.getBoundingClientRect(); if (r.height) bottomEdge = Math.min(bottomEdge, r.top);
+            });
+            const scale = Math.max(0.3, Math.min(1, (rightEdge - leftEdge) / w, (bottomEdge - topEdge - 8) / h));
+            el.style.setProperty('--win-left', ((leftEdge + rightEdge) / 2) + 'px');
+            el.style.setProperty('--win-top', ((topEdge + bottomEdge) / 2 - h * scale / 2) + 'px');
+            el.style.setProperty('--win-scale', String(scale));
+        };
     })();
     </script>
 </body>
