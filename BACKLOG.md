@@ -46,6 +46,7 @@
 | 大会前の点検画面（score との接続・`parts.csv` の新しさ・保存容量の残り・BeyHUD の期限・関係性データの取得） | 新規 | 📋 検討中 |
 | DB DATA を書き出す前に不審なスコアを一覧で出す（連続入力・確定後の余分な1本・勝者と点数の食い違い） | `tournament.html`, `tournament_de.html` | 📋 検討中 |
 | 動画チャプターの書き出し（NEXT BATTLE を送った時刻を覚えておく） | `tournament.html`, `tournament_de.html` | 📋 検討中 |
+| iPad の運営アプリと iPhone の BeyHUD を、ネット無しで直接つなぐ（BeyHUD には監視カメラ用の端末間通信 `AirLink.swift` がある）。まずは改修せず iPhone のテザリングで試し、足りなければ iPad もアプリにして同じ仕組みでつなぐ。別案は iPad を Bluefy で開き、BeyHUD に Bluetooth の受け口を足す（どちらも未検証。画像を送る速さも要確認） | 管理アプリ, `ios/` | 📋 検討中 |
 
 見送り（CEO 2026-12-26）：予選サバイバル（2勝通過・2敗脱落）→本戦→リベンジの進行は実装しない。予選は紙の表で運用する。
 
