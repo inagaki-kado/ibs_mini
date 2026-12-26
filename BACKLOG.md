@@ -35,7 +35,6 @@
 |---|---|---|
 | 保存失敗の通知と状態の書き出し・読み込みを、残りの管理アプリにも入れる | `souatari.html`, `sit_battle.html`, `tag.html`, `freebattle.html` ほか | 📋 検討中 |
 | 会場のネット不調への備え（Tailwind・PeerJS・html2canvas を CDN から読んでおり、オフラインの備えが無い。BeyHUD は 10/10 に同梱で対策済み） | 全管理アプリ | 📋 検討中 |
-| 勝者取り消しの前に「この先の何試合が消えるか」を出す（いまは UNDO 15件でしか救えない） | `tournament_de.html` | 📋 検討中 |
 | 最新ブレードの発売日表 `REPORT_BLADE_RELEASE_DATES` を、正本の `parts.csv` の発売日列に置き換える | `tournament.html`, `tournament_de.html`, 正本 `parts.csv` | 📋 検討中 |
 | 32人以下で BYE 同士の試合ができる（8枠に6人など） | `tournament.html` | 📋 検討中 |
 | 改行コードを LF に統一（CRLF が5ファイル。書き戻しで差分が約1万7千行になった経緯あり。1回だけ大きな差分が出る） | `tournament.html`, `freebattle.html`, `block.html`, `lottery.html`, `spectator.html` | 📋 検討中 |

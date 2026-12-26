@@ -4572,6 +4572,60 @@
       }
     }
 
+    // 勝者を取り消す／入れ替えると結果が消える、ほかの試合を調べる（画面も保存も変えない）。
+    // ブラケットの写しに実際の取り消し処理をかけて、前後を比べる。
+    function findDeResultsToLose(block, roundIdx, matchIdx, winnerVal) {
+      const saved = { winnersBracket, losersBracket, grandFinal, grandFinalReset, lbThirdPlace, gfResetRequired };
+      const isReal = x => !!x && x.id !== 'BYE';
+      const results = () => {
+        const map = new Map();
+        const add = (m, b, r, i) => {
+          if (m && (m.winner === 1 || m.winner === 2) && isReal(m.p1) && isReal(m.p2)) {
+            map.set(`${b}-${r}-${i}`, { b, r, i, sig: `${m.p1.id}|${m.p2.id}|${m.winner}`, names: `${m.p1.name} vs ${m.p2.name}` });
+          }
+        };
+        winnersBracket.forEach((rd, r) => rd.forEach((m, i) => add(m, 'wb', r, i)));
+        losersBracket.forEach((rd, r) => rd.forEach((m, i) => add(m, 'lb', r, i)));
+        add(grandFinal, 'gf', 0, 0);
+        add(grandFinalReset, 'gf_reset', 0, 0);
+        return map;
+      };
+      try {
+        const before = results();
+        const copy = JSON.parse(JSON.stringify(saved));
+        ({ winnersBracket, losersBracket, grandFinal, grandFinalReset, lbThirdPlace, gfResetRequired } = copy);
+        const match = getMatchByCoords(block, roundIdx, matchIdx);
+        if (match.winner === winnerVal) { match.winner = null; match.score = null; }
+        else match.winner = winnerVal;
+        clearDeDownstream(block, roundIdx);
+        ensureDeBracketIntegrity();
+        propagateWinnersBracket();
+        recomputeLosersAndFinals();
+        handleGfResetState();
+        if (grandFinalReset) autoProcessBye(grandFinalReset);
+        const after = results();
+        const self = `${block}-${Number(roundIdx)}-${Number(matchIdx)}`;
+        return [...before].filter(([k, v]) => k !== self && after.get(k)?.sig !== v.sig).map(([, v]) => v);
+      } catch (e) {
+        console.warn('findDeResultsToLose error:', e);
+        return null;
+      } finally {
+        ({ winnersBracket, losersBracket, grandFinal, grandFinalReset, lbThirdPlace, gfResetRequired } = saved);
+      }
+    }
+
+    function buildDeUndoConfirmMessage(match, block, roundIdx, matchIdx, winnerVal) {
+      const head = match.winner === winnerVal
+        ? 'この試合の結果を取り消します。'
+        : `この試合の勝者を「${winnerVal === 1 ? match.p1.name : match.p2.name}」に変更します。`;
+      const lost = findDeResultsToLose(block, roundIdx, matchIdx, winnerVal);
+      if (!lost) return `${head}\n下流ラウンドの結果も連動して消えます。\n実行しますか？`;
+      if (!lost.length) return `${head}\n\nほかの試合の結果は消えません。\n実行しますか？`;
+      const lines = lost.slice(0, 5).map(x => `・${getDeRoundLabel(x.b, x.r, x.i)}　${x.names}`);
+      if (lost.length > 5) lines.push(`ほか ${lost.length - 5}試合`);
+      return `${head}\n\n⚠ ほかに ${lost.length}試合の結果が消えます\n${lines.join('\n')}\n\n実行しますか？`;
+    }
+
     async function setWinner(block, roundIdx, matchIdx, winnerVal, isUiClick = false) {
       const match = getMatchByCoords(block, roundIdx, matchIdx);
       if (!match || !match.p1 || !match.p2) return;
@@ -4582,7 +4636,7 @@
       }
       // 既に勝者が決まっている試合への再タップ（取り消し／変更）は下流ラウンドの結果ごと消えるため確認する
       if (match.winner !== null) {
-        if (!await showConfirm('この試合の結果を取り消します。\n下流ラウンドの結果も連動して消えます。\n実行しますか？')) return;
+        if (!await showConfirm(buildDeUndoConfirmMessage(match, block, roundIdx, matchIdx, winnerVal))) return;
       }
       pushDeUndoSnapshot();
       if (match.winner === winnerVal) {
