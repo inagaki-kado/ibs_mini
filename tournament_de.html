@@ -294,15 +294,17 @@
     </div>
 
     <div id="pasteModal" class="hidden fixed inset-0 bg-cyber-bg bg-opacity-80 flex-col items-center justify-center z-50 p-4">
-      <div class="bg-cyber-dark p-6 rounded-lg shadow-xl w-full max-w-lg border border-cyber-green neon-green flex flex-col h-[60vh]">
+      <div class="bg-cyber-dark p-6 rounded-lg shadow-xl w-full max-w-lg border border-cyber-green neon-green flex flex-col h-[70vh] overflow-y-auto">
         <h2 class="text-xl font-sf text-cyber-green mb-2">📋 BATCH IMPORT</h2>
         <p class="mb-4 text-cyber-text text-xs opacity-80 leading-relaxed">
           スプレッドシート等からコピーしたテキストを貼り付けてください。<br>
           <span class="text-cyber-blue">名前, メモ, ランク, ベイパワー, 試合数, 勝利数, 敗北数</span> の順で並べてください。<br>
           <span class="text-cyber-pink">※勝率は自動計算されるため、入力は不要です。</span>
         </p>
-        <textarea id="pasteArea" class="flex-1 w-full p-3 bg-cyber-bg border border-cyber-green rounded text-cyber-text focus:outline-none focus:border-cyber-blue resize-none font-sans text-sm mb-4"></textarea>
-        <div class="flex gap-4">
+        <label class="flex items-center justify-center min-h-[44px] mb-3 rounded border border-cyber-blue text-cyber-blue font-bold text-sm cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-white shrink-0" style="touch-action:manipulation">📄 Tonamel の CSV から名前を入れる<input type="file" accept=".csv,text/csv" class="sr-only" onchange="loadTonamelCsv(this)"></label>
+        <div id="tonamelSummary" role="status" class="hidden mb-3 text-xs leading-relaxed whitespace-pre-line text-cyber-orange border border-cyber-orange rounded p-2 overflow-y-auto max-h-[16vh] shrink-0"></div>
+        <textarea id="pasteArea" class="flex-1 min-h-[96px] shrink-0 w-full p-3 bg-cyber-bg border border-cyber-green rounded text-cyber-text focus:outline-none focus:border-cyber-blue resize-none font-sans text-sm mb-4"></textarea>
+        <div class="flex gap-4 shrink-0">
           <button onclick="closePasteModal()" class="flex-1 bg-cyber-bg text-cyber-text px-4 py-3 rounded border border-cyber-table-border font-sf transition-colors">CANCEL</button>
           <button onclick="processPasteData()" class="flex-1 bg-cyber-green hover:bg-cyber-green/80 text-cyber-bg px-4 py-3 rounded font-bold shadow font-sf">IMPORT</button>
         </div>
@@ -341,15 +343,16 @@
 
     <!-- DB反映用データ一括出力モーダル（Claude Code に渡してスプレッドシートへ反映させる） -->
     <div id="dbExportModal" class="hidden fixed inset-0 bg-cyber-bg bg-opacity-90 flex-col items-center justify-center z-[60] p-4">
-      <div class="bg-cyber-dark p-6 rounded-lg shadow-xl w-full max-w-2xl border border-cyber-green flex flex-col h-[80vh]">
+      <div class="bg-cyber-dark p-6 rounded-lg shadow-xl w-full max-w-2xl border border-cyber-green flex flex-col h-[80vh] overflow-y-auto">
         <h2 class="text-2xl font-sf text-cyber-green mb-2">🗄️ DB DATA EXPORT</h2>
         <p class="mb-3 text-cyber-text text-sm opacity-80 leading-relaxed">
           大会の全データ（対戦・決まり手・スコア・コメント・順位・使用ベイ）を1つにまとめています。<br>
           <span class="text-cyber-green font-bold">コピーして Claude Code に貼り付ける</span>か、ファイルに保存して渡すと、データベース（スプレッドシート）へ反映できます。
         </p>
         <p id="dbExportSummary" class="mb-3 text-cyber-text text-xs opacity-70"></p>
-        <textarea id="dbExportArea" class="flex-1 w-full p-4 bg-[#0a0e17] border border-cyber-table-border rounded text-cyber-green focus:outline-none resize-none font-mono text-xs mb-4" readonly></textarea>
-        <div class="flex gap-3 flex-wrap">
+        <div id="dbExportCheck" role="status" class="mb-3 text-xs leading-relaxed whitespace-pre-line overflow-y-auto max-h-[18vh] shrink-0 border rounded p-2"></div>
+        <textarea id="dbExportArea" class="flex-1 min-h-[96px] shrink-0 w-full p-4 bg-[#0a0e17] border border-cyber-table-border rounded text-cyber-green focus:outline-none resize-none font-mono text-xs mb-4" readonly></textarea>
+        <div class="flex gap-3 flex-wrap shrink-0">
           <button onclick="copyDbExportData(this)" style="touch-action:manipulation" class="flex-[2] min-h-[44px] bg-cyber-green text-cyber-on-green px-4 py-3 rounded-full font-bold font-sf active:scale-95 transition-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">📋 COPY</button>
           <button onclick="downloadDbExportData()" style="touch-action:manipulation" class="flex-1 min-h-[44px] bg-cyber-bg text-cyber-green border-2 border-cyber-green px-4 py-3 rounded-full font-bold font-sf focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">💾 SAVE</button>
           <button onclick="closeDbExportModal()" style="touch-action:manipulation" class="flex-1 min-h-[44px] bg-cyber-bg text-cyber-text px-4 py-3 rounded-full border border-cyber-table-border font-sf hover:bg-gray-800 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">CLOSE</button>
@@ -1510,7 +1513,7 @@
       if (peer) peer.destroy();
       peer = new Peer();
       peer.on('error', (err) => {
-        console.error(err);
+        console.error(err); if (window.tbhLinkWanted) { resetLinkUI(); return; }
         if (err.type === 'peer-unavailable' && _retryTarget && _retryCount < 5) {
           _retryCount++;
           const btn = document.getElementById('btn-connect');
@@ -2991,9 +2994,85 @@
       }, 0);
     }
 
-    function openPasteModal() { document.getElementById('pasteArea').value = ''; document.getElementById('pasteModal').classList.remove('hidden'); document.getElementById('pasteModal').classList.add('flex'); setTimeout(() => document.getElementById('pasteArea').focus(), 100); }
+    function openPasteModal() { document.getElementById('pasteArea').value = ''; document.getElementById('tonamelSummary').classList.add('hidden'); document.getElementById('pasteModal').classList.remove('hidden'); document.getElementById('pasteModal').classList.add('flex'); setTimeout(() => document.getElementById('pasteArea').focus(), 100); }
     function closePasteModal() { document.getElementById('pasteModal').classList.add('hidden'); document.getElementById('pasteModal').classList.remove('flex'); }
     
+    // Tonamel の EntryInfo CSV → BATCH IMPORT 用のテキスト。端末の中だけで読み、どこにも送らない。
+    // ここでは欄に入れるまで。参加者への追加は、中身を見て IMPORT を押したとき。
+    function parseCsvRows(text) {
+      const rows = []; let row = [], cell = '', quoted = false;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (quoted) {
+          if (c !== '"') cell += c;
+          else if (text[i + 1] === '"') { cell += '"'; i++; }
+          else quoted = false;
+        } else if (c === '"') quoted = true;
+        else if (c === ',') { row.push(cell); cell = ''; }
+        else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+        else if (c !== '\r') cell += c;
+      }
+      if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+      return rows.filter(r => r.some(v => v.trim() !== ''));
+    }
+
+    function buildTonamelImport(text, registeredNames) {
+      const rows = parseCsvRows(text.replace(/^\uFEFF/, ''));
+      const head = (rows[0] || []).map(h => h.trim());
+      // 名前の列と戦績公開の回答は、回によって書き方が違う
+      const iName = head.findIndex(h => h === 'エントリー名' || h === 'ブレーダー名'), iAccount = head.indexOf('アカウント名'), iStatus = head.indexOf('ステータス');
+      const iRecord = head.findIndex(h => h.includes('戦績'));
+      if (iName < 0 || iStatus < 0) return null;
+      const res = { names: [], cancelled: 0, waiting: [], registered: [], duplicated: [], refused: [], noAnswer: [] };
+      const seen = new Set((registeredNames || []).map(n => String(n).trim()));
+      const added = new Set();
+      rows.slice(1).forEach(r => {
+        const name = ((r[iName] || '').trim() || (iAccount >= 0 ? (r[iAccount] || '').trim() : '')).replace(/[\t\r\n]+/g, ' ');
+        const status = r[iStatus] || '';
+        if (!name) return;
+        if (status.includes('エントリーキャンセル')) { res.cancelled++; return; }
+        if (status.includes('キャンセル待ち')) { res.waiting.push(`${name}（${(status.match(/キャンセル待ち\d*/) || [''])[0]}）`); return; }
+        if (seen.has(name)) { res.registered.push(name); return; }
+        if (added.has(name)) res.duplicated.push(name);
+        added.add(name);
+        res.names.push(name);
+        if (iRecord >= 0) {
+          const ans = (r[iRecord] || '').trim();
+          if (ans.startsWith('【不許可】')) res.refused.push(name);
+          else if (!ans.startsWith('【許可】') && !ans.startsWith('【了承】')) res.noAnswer.push(name);
+        }
+      });
+      return res;
+    }
+
+    async function loadTonamelCsv(input) {
+      const file = input.files && input.files[0];
+      input.value = '';
+      if (!file) return;
+      const box = document.getElementById('tonamelSummary');
+      let res = null;
+      try {
+        const buf = await file.arrayBuffer();
+        let text;
+        try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+        catch (e) { text = new TextDecoder('shift_jis').decode(buf); }
+        res = buildTonamelImport(text, participants.map(p => p.name));
+      } catch (e) { res = null; }
+      box.classList.remove('hidden');
+      if (!res) { box.textContent = '⚠️ 読み込めませんでした。Tonamel の EntryInfo CSV を選んでください（名前と「ステータス」の列が必要です）'; return; }
+      // 名前にカンマがあっても分かれないように、行末にタブを付ける
+      document.getElementById('pasteArea').value = res.names.map(n => n + '\t').join('\n');
+      const lines = [`${res.names.length}名を下の欄に入れました。確かめてから IMPORT を押してください。`];
+      if (res.cancelled) lines.push(`・キャンセル ${res.cancelled}名は除きました`);
+      if (res.waiting.length) lines.push(`・キャンセル待ち（入れていません）: ${res.waiting.join('、')}`);
+      if (res.registered.length) lines.push(`・登録済み（入れていません）: ${res.registered.join('、')}`);
+      if (res.duplicated.length) lines.push(`・同じ名前が2回あります: ${res.duplicated.join('、')}`);
+      if (res.refused.length) lines.push(`・戦績公開が不許可の人: ${res.refused.join('、')}`);
+      if (res.noAnswer.length) lines.push(`・戦績公開に未回答の人: ${res.noAnswer.join('、')}`);
+      lines.push('・ランクやベイパワーは入りません（要るときはシートから貼り付け）');
+      box.textContent = lines.join('\n');
+    }
+
     function processPasteData() {
       const text = document.getElementById('pasteArea').value; if(!text.trim()) return shakeField(document.getElementById('pasteArea'), "テキストが入力されていません");
       const lines = text.split(/\r\n|\n/); let count = 0;
@@ -5738,6 +5817,48 @@
       };
     }
 
+    // 書き出す前に人が確かめる点を探す（データは直さない）。
+    // score の取り消しや ±1 の手直しは1本ごとの記録に届かないため、誤りが記録に残ることがある。
+    const DB_CHECK_FAST_SEC = 5;
+    function findDbSuspects(matches) {
+      const out = [];
+      matches.forEach(x => {
+        const label = `${x.round} ${x.p1} vs ${x.p2}`;
+        const add = (msg) => out.push(`${label}：${msg}`);
+        const winP1 = x.winner === x.p1;
+        const hasScore = Number.isFinite(x.scoreP1) && Number.isFinite(x.scoreP2);
+        const win = hasScore ? (winP1 ? x.scoreP1 : x.scoreP2) : null;
+        if (!hasScore) add('点数がありません');
+        else if (win <= (winP1 ? x.scoreP2 : x.scoreP1)) add(`勝者は ${x.winner} ですが、点数は ${x.scoreP1}-${x.scoreP2} です`);
+        const bs = x.battles || [];
+        if (!bs.length) return;
+        const last = bs[bs.length - 1];
+        if (hasScore && (last.scoreP1 !== x.scoreP1 || last.scoreP2 !== x.scoreP2)) {
+          add(`点数は ${x.scoreP1}-${x.scoreP2} ですが、1本ごとの記録の最後は ${last.scoreP1}-${last.scoreP2} です`);
+        }
+        const done = win > 0 ? bs.findIndex(b => Math.max(b.scoreP1, b.scoreP2) >= win) : -1;
+        if (done >= 0 && done < bs.length - 1) add(`${done + 1}本目で ${win} 点に届いた後に ${bs.length - 1 - done} 本の記録があります`);
+        for (let i = 1; i < bs.length; i++) {
+          const a = Date.parse(String(bs[i - 1].time).replace(' ', 'T'));
+          const b = Date.parse(String(bs[i].time).replace(' ', 'T'));
+          if (b - a >= 0 && b - a < DB_CHECK_FAST_SEC * 1000) add(`${i}本目と${i + 1}本目の間が ${Math.round((b - a) / 1000)} 秒です（二度押しの可能性）`);
+        }
+      });
+      return out;
+    }
+
+    function renderDbSuspects(list) {
+      const box = document.getElementById('dbExportCheck');
+      if (!box) return;
+      box.textContent = list.length
+        ? `⚠️ 要確認 ${list.length}件（書き出す内容は直していません）\n` + list.map((s, i) => `${i + 1}. ${s}`).join('\n')
+        : '✓ 点数と1本ごとの記録に、不審な点は見つかりませんでした';
+      box.classList.toggle('text-cyber-orange', list.length > 0);
+      box.classList.toggle('border-cyber-orange', list.length > 0);
+      box.classList.toggle('text-cyber-green', !list.length);
+      box.classList.toggle('border-cyber-table-border', !list.length);
+    }
+
     function openDbExportModal() {
       const data = buildDbExportData();
       _dbExportText = JSON.stringify(data, null, 2);
@@ -5746,6 +5867,7 @@
       document.getElementById('dbExportSummary').textContent =
         `${data.tournament.name || '(大会名なし)'} ／ ${data.tournament.date} ／ 参加 ${data.entrants.length}名 ／ 対戦 ${data.matches.length}試合`
         + (finished ? '' : ' ／ ⚠️ 大会が未終了です（途中までのデータ）');
+      renderDbSuspects(findDbSuspects(data.matches));
       document.getElementById('dbExportModal').classList.remove('hidden');
       document.getElementById('dbExportModal').classList.add('flex');
     }
@@ -10223,6 +10345,53 @@
   </div>
 </div>
 </div><!-- /#app-wrapper -->
+<script>
+  // score.html との接続が、こちらから切っていないのに切れたら、自動でつなぎ直す。
+  // CONN / DISCONN / ✖ を押したら自動の繋ぎ直しはやめる（次に自分でつながったら、また見張る）
+  (() => {
+    let lost = false, nextAt = 0, code = '', badSince = 0;
+    window.tbhLinkWanted = false; // true の間は、接続エラーのダイアログを出さない
+    const say = (msg, type) => {
+      if (typeof showToast === 'function') return showToast(msg, type, 3000);
+      const t = document.createElement('div');
+      t.setAttribute('role', 'status');
+      t.textContent = (type === 'err' ? '! ' : '✓ ') + msg;
+      t.style.cssText = 'position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:10000;width:min(92vw,420px);box-sizing:border-box;background:#111827;color:#e2e8f0;border:1px solid ' + (type === 'err' ? '#ff0055' : '#22c55e') + ';border-left-width:4px;border-radius:10px;padding:10px 14px;font-size:13px;line-height:1.5;pointer-events:none';
+      document.body.appendChild(t);
+      setTimeout(() => t.remove(), 3000);
+    };
+    document.addEventListener('click', e => {
+      const el = e.target.closest && e.target.closest('[onclick]');
+      if (el && /connectLink|forceResetLink/.test(el.getAttribute('onclick'))) { window.tbhLinkWanted = false; lost = false; }
+    }, true);
+    setInterval(() => {
+      // 電源断や回線断では、PeerJS は切れたと知らせてこない。通信経路の不調が10秒続いたら切れたとみなす
+      const pc = conn && conn.open && conn.peerConnection;
+      if (pc && (pc.iceConnectionState === 'disconnected' || pc.connectionState === 'failed')) {
+        if (!badSince) badSince = Date.now();
+        if (Date.now() - badSince > 10000) { badSince = 0; conn.close(); resetLinkUI(); }
+        return;
+      }
+      badSince = 0;
+      if (conn && conn.open) {
+        if (lost) say('score との接続が戻りました', 'ok');
+        lost = false;
+        window.tbhLinkWanted = true;
+        code = document.getElementById('linkCodeInput').value;
+        return;
+      }
+      if (!window.tbhLinkWanted) return;
+      const now = Date.now();
+      if (!lost) { lost = true; nextAt = now + 2000; say('score との接続が切れました。つなぎ直しています', 'err'); return; }
+      if (now < nextAt || navigator.onLine === false) return;
+      // 仲介サーバーから外れているときは、先にそちらを戻す
+      if (peer && peer.disconnected && !peer.destroyed) { peer.reconnect(); nextAt = now + 3000; return; }
+      nextAt = now + 8000;
+      document.getElementById('linkCodeInput').value = code;
+      connectLink();
+    }, 1000);
+  })();
+</script>
 <script>
   // 会場のネット不調への備え: 一度開いた端末では、ネットが切れても画面が開くようにする（中身は sw.js）
   (() => {

@@ -95,6 +95,10 @@
   <div class="p-4 flex-1 overflow-y-auto w-full">
     
     <div id="view-participants" class="h-full flex flex-col max-w-5xl mx-auto">
+<div class="flex gap-2 shrink-0 mb-3">
+  <button type="button" onclick="exportSaveFile()" style="touch-action: manipulation;" class="flex-1 min-h-[44px] px-3 rounded border font-bold text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 border-cyber-green text-cyber-green focus-visible:outline-cyber-green">💾 書き出し</button>
+  <button type="button" onclick="pickSaveFile()" style="touch-action: manipulation;" class="flex-1 min-h-[44px] px-3 rounded border font-bold text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 border-cyber-blue text-cyber-blue focus-visible:outline-cyber-blue">📂 ファイルから読み込む</button>
+</div>
       <div class="flex flex-wrap gap-2 mb-4 items-center shrink-0 bg-cyber-dark p-4 rounded-lg border border-cyber-table-border">
         <button onclick="openPasteModal()" class="bg-cyber-dark border border-cyber-green hover:bg-cyber-green/20 text-cyber-green px-3 py-2 rounded font-bold shadow text-xs transition-colors">📋 テキスト貼付</button>
         <button onclick="addParticipant()" class="bg-cyber-dark border border-cyber-orange hover:bg-cyber-orange/20 text-cyber-orange px-3 py-2 rounded font-bold shadow text-xs transition-colors">＋ 手動追加</button>
@@ -582,7 +586,7 @@
       if (peer) peer.destroy();
       peer = new Peer();
       peer.on('error', (err) => {
-        console.error(err);
+        console.error(err); if (window.tbhLinkWanted) { resetLinkUI(); return; }
         if (err.type === 'peer-unavailable' && _retryTarget && _retryCount < 5) {
           _retryCount++;
           const btn = document.getElementById('btn-connect');
@@ -2656,10 +2660,13 @@
     const SAVE_KEY = 'tbh_free';
 
     function saveState() {
+      if (window.tbhSaveLocked) return;
       try {
         const state = { pidCounter, matchIdCounter, participants, matches, participantSortMode, hudPreviewBackground, previewLogoDataUrl, remoteWinPointMode, matchName, isCommentOn };
-        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
-      } catch(e) { console.warn('saveState error:', e); }
+        const json = window.tbhLastSaveJson = JSON.stringify(state);
+        localStorage.setItem(SAVE_KEY, json);
+        if (window.clearSaveFailure) clearSaveFailure();
+      } catch(e) { if (window.notifySaveFailure) notifySaveFailure(e); console.warn('saveState error:', e); }
     }
 
     function loadState() {
@@ -3255,6 +3262,163 @@
   </div>
 </div>
   </div>
+<script>
+  // score.html との接続が、こちらから切っていないのに切れたら、自動でつなぎ直す。
+  // CONN / DISCONN / ✖ を押したら自動の繋ぎ直しはやめる（次に自分でつながったら、また見張る）
+  (() => {
+    let lost = false, nextAt = 0, code = '', badSince = 0;
+    window.tbhLinkWanted = false; // true の間は、接続エラーのダイアログを出さない
+    const say = (msg, type) => {
+      if (typeof showToast === 'function') return showToast(msg, type, 3000);
+      const t = document.createElement('div');
+      t.setAttribute('role', 'status');
+      t.textContent = (type === 'err' ? '! ' : '✓ ') + msg;
+      t.style.cssText = 'position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:10000;width:min(92vw,420px);box-sizing:border-box;background:#111827;color:#e2e8f0;border:1px solid ' + (type === 'err' ? '#ff0055' : '#22c55e') + ';border-left-width:4px;border-radius:10px;padding:10px 14px;font-size:13px;line-height:1.5;pointer-events:none';
+      document.body.appendChild(t);
+      setTimeout(() => t.remove(), 3000);
+    };
+    document.addEventListener('click', e => {
+      const el = e.target.closest && e.target.closest('[onclick]');
+      if (el && /connectLink|forceResetLink/.test(el.getAttribute('onclick'))) { window.tbhLinkWanted = false; lost = false; }
+    }, true);
+    setInterval(() => {
+      // 電源断や回線断では、PeerJS は切れたと知らせてこない。通信経路の不調が10秒続いたら切れたとみなす
+      const pc = conn && conn.open && conn.peerConnection;
+      if (pc && (pc.iceConnectionState === 'disconnected' || pc.connectionState === 'failed')) {
+        if (!badSince) badSince = Date.now();
+        if (Date.now() - badSince > 10000) { badSince = 0; conn.close(); resetLinkUI(); }
+        return;
+      }
+      badSince = 0;
+      if (conn && conn.open) {
+        if (lost) say('score との接続が戻りました', 'ok');
+        lost = false;
+        window.tbhLinkWanted = true;
+        code = document.getElementById('linkCodeInput').value;
+        return;
+      }
+      if (!window.tbhLinkWanted) return;
+      const now = Date.now();
+      if (!lost) { lost = true; nextAt = now + 2000; say('score との接続が切れました。つなぎ直しています', 'err'); return; }
+      if (now < nextAt || navigator.onLine === false) return;
+      // 仲介サーバーから外れているときは、先にそちらを戻す
+      if (peer && peer.disconnected && !peer.destroyed) { peer.reconnect(); nextAt = now + 3000; return; }
+      nextAt = now + 8000;
+      document.getElementById('linkCodeInput').value = code;
+      connectLink();
+    }, 1000);
+  })();
+</script>
+<script>
+  // 保存失敗の通知と、状態の書き出し／読み込み。
+  // 保存キーと保存形式（SAVE_KEY の中身）は変えない。書き出しファイルは中身をそのまま包むだけ。
+  // 写真・編集後記は別キーなので、書き出しファイルには入らない。
+  (() => {
+    const BTN = 'touch-action:manipulation;min-height:44px;min-width:44px;padding:8px 14px;border-radius:6px;font-weight:700;font-size:14px;white-space:nowrap;';
+    let failing = false, dismissedAt = 0;
+
+    function note(msg) {
+      const t = document.createElement('div');
+      t.setAttribute('role', 'status');
+      t.textContent = '✓ ' + msg;
+      t.style.cssText = 'position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:10000;width:min(92vw,420px);box-sizing:border-box;background:#111827;color:#e2e8f0;border:1px solid #22c55e;border-left-width:4px;border-radius:10px;padding:10px 14px;font-size:13px;line-height:1.5;pointer-events:none';
+      document.body.appendChild(t);
+      setTimeout(() => t.remove(), 3000);
+    }
+    // tag.html の showConfirm は結果を関数で、ほかの画面は Promise で返す
+    const ask = msg => new Promise(res => {
+      const r = showConfirm(msg, () => res(true), () => res(false));
+      if (r && r.then) r.then(res);
+    });
+
+    window.notifySaveFailure = e => {
+      failing = true;
+      if (!document.body || document.getElementById('save-fail-banner') || Date.now() - dismissedAt < 60000) return;
+      const quota = !!e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
+      const bar = document.createElement('div');
+      bar.id = 'save-fail-banner';
+      bar.setAttribute('role', 'alert');
+      bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9998;background:#ffaa00;color:#1a1200;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;font-weight:700;font-size:14px;line-height:1.5;box-shadow:0 2px 12px rgba(0,0,0,.6);';
+      const text = document.createElement('div');
+      text.style.cssText = 'flex:1 1 260px;min-width:0;';
+      text.textContent = '⚠ 保存できていません。' + (quota ? '端末の保存容量がいっぱいです。' : '保存中にエラーが起きました。') + 'このままページを閉じると進行が消えます。';
+      const exp = document.createElement('button');
+      exp.type = 'button';
+      exp.style.cssText = BTN + 'background:#0a0e17;color:#ffaa00;border:2px solid #0a0e17;';
+      exp.textContent = '💾 今すぐ書き出す';
+      exp.onclick = () => window.exportSaveFile();
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.style.cssText = BTN + 'background:transparent;color:#1a1200;border:2px solid #1a1200;';
+      close.textContent = '閉じる';
+      close.onclick = () => { dismissedAt = Date.now(); bar.remove(); };
+      bar.append(text, exp, close);
+      document.body.appendChild(bar);
+    };
+
+    window.clearSaveFailure = () => {
+      if (!failing) return;
+      failing = false;
+      const bar = document.getElementById('save-fail-banner');
+      if (bar) bar.remove();
+      note('保存できるようになりました');
+    };
+
+    window.exportSaveFile = async () => {
+      // 保存に失敗していても、直近に組み立てた中身は持っている
+      let json = window.tbhLastSaveJson || null;
+      try { json = json || localStorage.getItem(SAVE_KEY); } catch (e) {}
+      let state = null;
+      try { state = JSON.parse(json); } catch (e) {}
+      if (!state || !(state.participants || []).length) { showAlert('書き出せるデータがまだありません。'); return; }
+      const name = state.leagueName || state.eventName || state.tournamentName || state.matchName || '';
+      const d = new Date(), p = n => String(n).padStart(2, '0');
+      const fileName = SAVE_KEY + '_' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()) + '.json';
+      const text = '{"app":' + JSON.stringify(SAVE_KEY) + ',"exportedAt":' + JSON.stringify(d.toISOString())
+        + ',"tournamentName":' + JSON.stringify(name) + ',"state":' + json + '}';
+      const done = () => note('データを書き出しました（写真は含みません）');
+      // iPhone / iPad は共有シートから「ファイルに保存」や AirDrop を選べるようにする
+      if (navigator.maxTouchPoints > 1 && navigator.canShare) {
+        try {
+          const file = new File([text], fileName, { type: 'application/json' });
+          if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: fileName }); done(); return; }
+        } catch (e) {
+          if (e && e.name === 'AbortError') return;
+          console.warn('share failed, fallback to download:', e);
+        }
+      }
+      const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = fileName;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      done();
+    };
+
+    window.importSaveFile = async file => {
+      let obj = null;
+      try { obj = JSON.parse(await file.text()); } catch (e) {}
+      if (!obj || !obj.state) { showAlert('ファイルを読めませんでした。\n「💾 書き出し」で作った .json ファイルを選んでください。'); return; }
+      if (obj.app !== SAVE_KEY || !Array.isArray(obj.state.participants)) { showAlert('この画面で書き出したファイルではないため、読み込めません。'); return; }
+      const when = obj.exportedAt ? new Date(obj.exportedAt).toLocaleString('ja-JP') : '不明';
+      if (!await ask('「' + (obj.tournamentName || '名称なし') + '」\n参加者 ' + obj.state.participants.length + '名／書き出し ' + when + '\n\nこのデータを読み込みますか？\nいまの画面のデータは置き換わります。')) return;
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(obj.state)); }
+      catch (e) { showAlert('端末に保存できず、読み込めませんでした。'); return; }
+      window.tbhSaveLocked = true; // 再読み込みまでの間に、古い状態で上書きしない
+      location.reload();
+    };
+
+    window.pickSaveFile = () => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = '.json,application/json';
+      input.style.display = 'none';
+      input.onchange = () => { const f = input.files && input.files[0]; input.remove(); if (f) window.importSaveFile(f); };
+      document.body.appendChild(input);
+      input.click();
+    };
+  })();
+</script>
 <script>
   // 会場のネット不調への備え: 一度開いた端末では、ネットが切れても画面が開くようにする（中身は sw.js）
   (() => {

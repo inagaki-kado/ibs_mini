@@ -6,7 +6,7 @@
 |---|---|---|
 | DE: LB未対戦優先落下順 | `tournament_de.html` | 📋 検討中 |
 | 決まり手統計（ベイブレード別勝率） | `player_stats.html` | 🔍 調査中 |
-| PeerJS 自動再接続ロジック | 全管理アプリ | 📋 検討中（`tournament_de_sub.html`→score.html/score_sub.htmlの SCORE LINK 接続のみ ✅ 実装済。`tbh_de_sub_score_links` に保存したコードで次回起動時に自動再接続。他アプリ・他接続経路は未着手） |
+| PeerJS 自動再接続ロジック（残り: 子機→大会管理の接続。`tournament_evo.html`・`tournament_main.html` は凍結の候補のため対象外） | `tournament_de_sub.html` ほか | 📋 検討中（score.html への接続は、管理アプリ6画面と子機で ✅ 実装済） |
 | BX-09 Battle Pass Bluetooth連携 | — | 🔍 Bluefy経由で調査中 |
 | クラブ間リーグ提案 | `showcase.html` | 📋 企画中 |
 | CXチャートの Base64 → iframe 分離（約552KB削減） | `tournament.html`, `tournament_de.html` | 📋 検討中 |
@@ -33,7 +33,6 @@
 
 | 機能 | 対象ファイル | ステータス |
 |---|---|---|
-| 保存失敗の通知と状態の書き出し・読み込みを、残りの管理アプリにも入れる | `souatari.html`, `sit_battle.html`, `tag.html`, `freebattle.html` ほか | 📋 検討中 |
 | 最新ブレードの発売日表 `REPORT_BLADE_RELEASE_DATES` を、正本の `parts.csv` の発売日列に置き換える | `tournament.html`, `tournament_de.html`, 正本 `parts.csv` | 📋 検討中 |
 | 32人以下で BYE 同士の試合ができる（8枠に6人など） | `tournament.html` | 📋 検討中 |
 | 改行コードを LF に統一（CRLF が5ファイル。書き戻しで差分が約1万7千行になった経緯あり。1回だけ大きな差分が出る） | `tournament.html`, `freebattle.html`, `block.html`, `lottery.html`, `spectator.html` | 📋 検討中 |
@@ -42,9 +41,7 @@
 
 | 機能 | 対象ファイル | ステータス |
 |---|---|---|
-| Tonamel の CSV から BATCH IMPORT 用のテキストを直接作る（キャンセル除外・C待ち・名前末尾の空白・戦績非公開の「BLADER」置き換え） | `tournament.html`, `tournament_de.html` | 📋 検討中（CSV は個人情報。端末の中だけで処理する） |
 | 大会前の点検画面（score との接続・`parts.csv` の新しさ・保存容量の残り・BeyHUD の期限・関係性データの取得） | 新規 | 📋 検討中 |
-| DB DATA を書き出す前に不審なスコアを一覧で出す（連続入力・確定後の余分な1本・勝者と点数の食い違い） | `tournament.html`, `tournament_de.html` | 📋 検討中 |
 | 動画チャプターの書き出し（NEXT BATTLE を送った時刻を覚えておく） | `tournament.html`, `tournament_de.html` | 📋 検討中 |
 | iPad の運営アプリと iPhone の BeyHUD を、ネット無しで直接つなぐ（BeyHUD には監視カメラ用の端末間通信 `AirLink.swift` がある）。まずは改修せず iPhone のテザリングで試し、足りなければ iPad もアプリにして同じ仕組みでつなぐ。別案は iPad を Bluefy で開き、BeyHUD に Bluetooth の受け口を足す（どちらも未検証。画像を送る速さも要確認） | 管理アプリ, `ios/` | 📋 検討中 |
 
