@@ -1,8 +1,8 @@
 # 板橋ベイブレード会 — REFERENCE.md
 
 > CLAUDE.md から参照される詳細リファレンス。
-> ファイル一覧・技術スタック・各アプリ固有仕様・BP計算・外部サービス連携は **CLAUDE.md が正**。
-> ここには CLAUDE.md に書ききれない詳細（コマンド一覧・パーツ仕様・HUD仕様・イベントレポート仕様）のみを置く。
+> ファイル一覧と全画面共通の決まりは **CLAUDE.md が正**。画面ごとの仕様は `.claude/rules/` が正。
+> ここには一覧表と詳細（コマンド・`type`・保存キー・パーツ仕様・HUD仕様・イベントレポート仕様・BP計算）を置く。
 
 ---
 
@@ -77,7 +77,7 @@ CXライン:      ロックチップ(RC) → メインブレード(CX) → ア�
 CX(EX)ライン:  ロックチップ(RC) → メタル(MB) → オーバー(OB) → アシスト(AB) → ラチェット(RA) → ビット(BT)
 ```
 
-- パーツ結合時は**記号を使わず**名前を詰めて1つの文字列にする（例: `ドランバスターRatchet3-60F`）
+- パーツ結合時は**記号を使わず**名前を詰めて1つの文字列にする（数字どうしが続くときだけ半角スペース。`joinBeyParts()`・CLAUDE.md「ベイ名の組み立て」）（例: `ドランバスターRatchet3-60F`）
 
 ---
 
@@ -105,7 +105,7 @@ CX(EX)ライン:  ロックチップ(RC) → メタル(MB) → オーバー(OB) 
 | O | OVER | 2 | `ef-over` | `over-in` |
 | S | SPIN | 1 | `ef-spin` | `spin-in` |
 
-`ef-xtreme` のみ入場アニメーション（`xtreme-in`）に加えて常時グロー点滅（`xtreme-pulse`）を併用する点が他3種と異なる。4種とも個別 keyframes で共通化しないこと（CLAUDE.md「4. score.html 保護」参照）。
+`ef-xtreme` のみ入場アニメーション（`xtreme-in`）に加えて常時グロー点滅（`xtreme-pulse`）を併用する点が他3種と異なる。4種とも個別 keyframes で共通化しないこと（`.claude/rules/score-html.md` 参照）。
 
 ### 決まり手分布の目安（評価用参考値）
 SF≈57%、OF≈18%、XF≈18%、BF≈7%。分布に偏りがあるため、フラットな閾値ではなく全体平均比（1.3倍等）で評価すること。
@@ -376,3 +376,106 @@ LB全体を一旦ワイプして再ルーティングする。内部の `restore
 > サブ機での並行進行（P7）により、決着前のLB試合が存在する状態で
 > 他の試合が確定してこの関数が呼ばれる経路は日常的に起こりうるため、
 > 条件式に `s.winner` を混ぜないこと。
+
+---
+
+## 10. メッセージ `type` 一覧
+
+**ここにある `type` は変更・削除禁止。** 新機能は新しい `type` を定義し、この表に足す。
+表に無い `type` がコードにあっても、使われていれば同じく保護の対象とする。
+
+| type | 用途 |
+|---|---|
+| `REMOTE_CMD` | スコア加算・リセット・カメラ反転等のシステムコマンド |
+| `SET_MATCH` | プレイヤー名・戦績・大会名のセット |
+| `SHOW_PREVIEW` | 次戦予告オーバーレイ表示（`catchphrase` / `p1Stats.rate` を含む → REFERENCE.md 5章） |
+| `HIDE_PREVIEW` | 次戦予告オーバーレイ非表示 |
+| `NEXT_BATTLE_CALL` | 旧互換（削除禁止） |
+| `SHOW_OVERLAY` | 大会結果等の全画面HTML表示 |
+| `HIDE_OVERLAY` | 全画面オーバーレイ非表示 |
+| `SCROLL_OVERLAY` | オーバーレイスクロール |
+| `SET_BEYBLADE` | 使用ベイブレード名の表示反映 |
+| `BLOCK_INIT` | `tournament_main.html`→`block.html`。ブロック子機への一括初期化。**PeerJS ではなく、コピーした文字列の貼り付けで渡す** |
+| `SHOW_SCORE_VIEW` | 次戦予告・休憩・オーバーレイを全て非表示にしてスコア画面へ戻す |
+| `BREAK_START` | 休憩中オーバーレイ表示（`p1`/`p2`/`logoDataUrl`/`previewBackground`/`logoSrc`/`showLogo` を含む） |
+| `BREAK_END` | 休憩中オーバーレイ非表示 |
+| `BREAK_RECAP` | 休憩中の振り返り演出データ送信（`BREAK_START` 直後）。フィールド仕様は REFERENCE.md 6章 |
+| `DE_BEY_SELECT` | サブ機(`tournament_de_sub.html`)→親機。ベイ選択を `match.beyP1`/`beyP2` に保存させる |
+| `DE_PREVIEW_REQUEST` | サブ機→親機。📢タップによる次戦予告リクエスト。フロー詳細は REFERENCE.md 7章 |
+| `DE_PREVIEW_PAYLOAD` | 親機→サブ機。`DE_PREVIEW_REQUEST` への応答。サブ機はこれをそのまま `SHOW_PREVIEW` として自分のscore/score_sub接続へ転送する |
+| `SHOW_ALL_BEYS` | `tournament_de.html`→score.html。対戦画面の「ALL」ボタン。両者のデッキ全体（`p1`=画面左 / `p2`=画面右、ベイ名の配列）をベイ名枠に並べる。`SET_BEYBLADE`・`SET_MATCH`・リセットで自動解除 |
+| `HIDE_ALL_BEYS` | `SHOW_ALL_BEYS` の表示をやめ、選択中のベイ名表示に戻す |
+| `GEN_REQUEST_STATE` | サブ機→親機。大会状態の送信を頼む（接続直後） |
+| `GEN_STATE_SYNC` | 親機→サブ機。大会状態の同期 |
+| `GEN_RESULT` | サブ機→親機。試合結果の報告 |
+| `GEN_RESULT_ACK` | 親機→サブ機。`GEN_RESULT` への応答（`ok`、失敗時は `reason`: `invalid` / `already_set`） |
+| `GEN_BEY_SELECT` | サブ機→親機。ベイ選択 |
+| `GEN_PREVIEW_REQUEST` | サブ機→親機。次戦予告のリクエスト |
+| `GEN_PREVIEW_PAYLOAD` | 親機→サブ機。`GEN_PREVIEW_REQUEST` への応答 |
+| `DE_REQUEST_STATE` | サブ機→`tournament_de.html`。大会状態の送信を頼む（接続直後） |
+| `DE_STATE_SYNC` | `tournament_de.html`→サブ機。大会状態の同期 |
+| `DE_RESULT` | サブ機→`tournament_de.html`。試合結果の報告 |
+| `DE_RESULT_ACK` | `tournament_de.html`→サブ機。`DE_RESULT` への応答（`ok`、失敗時は `reason`） |
+| `MATCH_COMMENT` | 管理アプリ→`score.html`/`score_sub.html`。試合後コメントの表示（`comment` / `highlights`） |
+| `SHOW_QR_ANNOUNCE` | 管理アプリ→`score.html`/`score_sub.html`・サブ機。デッキ登録QRの告知を表示（`url`）。サブ機は自分の score 接続へ転送する |
+| `HIDE_QR_ANNOUNCE` | QR告知の表示をやめる |
+| `QR_ANNOUNCE_TOGGLE` | サブ機→親機。QR告知のオン・オフを頼む |
+| `SET_WIN_LIMITS` | `sit_battle.html`→`score.html`。左右別の勝利ポイント（`p1` / `p2`） |
+| `BLOCK_RESULT` | `block.html`→`tournament_main.html`。ブロック戦の結果。**PeerJS ではなく、コピーした文字列の貼り付けで渡す** |
+
+- 「サブ機」は `tournament_de_sub.html`。`GEN_*` の親機は `tournament.html` と `souatari.html`、`DE_*` の親機は `tournament_de.html`
+- `score_design_official.html` は `score.html` のデザイン見本（受信側の写し）なので、表では省いた
+- 2026-12-26 に全HTMLを検索し、抜けていた17個（`GEN_REQUEST_STATE` 以下）を足した
+
+---
+
+## 11. localStorage キー一覧
+
+守ること（写真の圧縮・混ぜない・例外処理）は CLAUDE.md「localStorage」。キー名とスキーマは無断で変更しない。
+
+| キー | 内容 |
+|---|---|
+| `tbh_tournament_de` | `tournament_de.html` の大会状態（`saveState()` / `loadState()`） |
+| `tbh_de_report_photo` | `tournament_de.html` の記念撮影写真（dataURL + クロップ情報） |
+| `tbh_de_report_note` | `tournament_de.html` の編集後記 |
+| `bayPhoto_{encodeURIComponent(参加者名)}` | ベイ確認写真（`tournament.html` / `tournament_de.html` / `tournament_evo.html`）。**長辺1280px・JPEG品質0.85に圧縮して保存** |
+| `tbh_score_match_state` | `score.html` の試合進行スナップショット（**保存から3時間で無効**） |
+| `tbh_cam_scale` / `tbh_cam_tx` / `tbh_cam_ty` / `tbh_cam_rot` | `score.html` のカメラ映像の拡大・位置・回転（期限なし。再起動後も引き継ぐ） |
+| `tbh_score_sub_state` | `score_sub.html` の試合進行スナップショット（**保存から3時間で無効**。`tbh_score_match_state` とは別系統） |
+| `tbh_de_sub_score_links` | `tournament_de_sub.html` が保持する score.html/score_sub.html 接続コード（`{score, sub}`）。次回起動時に自動再接続 |
+| `tbh_tournament` | `tournament.html` と `tournament_main.html`（**2つが同じキーを使う。同じブラウザで両方を開くと上書きし合う**）の大会状態 |
+| `tbh_tournament_evo_v2` | `tournament_evo.html` の大会状態 |
+| `tbh_league` | `souatari.html` の大会状態 |
+| `tbh_tag` | `tag.html` の大会状態 |
+| `tbh_free` | `freebattle.html` の大会状態 |
+| `tbh_sit_battle` | `sit_battle.html` の大会状態 |
+| `tbh_block_v1` | `block.html` の大会状態 |
+| `lottery_state` | `lottery.html` の抽選の状態 |
+| `tbh_report_photo` | `tournament.html` のレポートの写真 |
+| `tbh_evo_report_photo` | `tournament_evo.html` のレポートの写真 |
+| `tbh_league_report_photo` | `souatari.html` のレポートの写真 |
+| `tbh_tag_report_photo` | `tag.html` のレポートの写真 |
+| `tbh_report_note` | `tournament.html` のレポートの編集後記 |
+| `tbh_evo_report_note` | `tournament_evo.html` のレポートの編集後記 |
+| `tbh_league_report_note` | `souatari.html` のレポートの編集後記 |
+| `tbh_tag_report_note` | `tag.html` のレポートの編集後記 |
+| `tbh_sit_report_note` | `sit_battle.html` のレポートの編集後記 |
+| `tbh_tournament_deck_entry` | `tournament.html` のデッキ登録 |
+| `tbh_de_deck_entry` | `tournament_de.html` のデッキ登録 |
+| `tbh_evo_deck_entry` | `tournament_evo.html` のデッキ登録 |
+| `tbh_main_deck_entry` | `tournament_main.html` のデッキ登録 |
+| `tbh_souatari_deck_entry` | `souatari.html` のデッキ登録 |
+| `tbh_free_deck_entry` | `freebattle.html` のデッキ登録 |
+| `tbh_t1_v2` | `score.html` の大会名の入力欄 |
+
+---
+
+## 12. BP（ベイパワー）計算ロジック
+
+`processMatchForStats()`（`tag.html` だけは別名の関数）。6つの管理アプリ（`tournament.html` / `tournament_de.html` / `tournament_evo.html` / `tournament_main.html` / `tag.html` / `freebattle.html`）に同じ減点式がある。変えるときは全部そろえる。
+
+- スケール: **10,000ベース**（Eloライク）。下限も **10,000**
+- 勝者: `max(200, round(2000 × (1 − 期待勝率)))` を足す。**最低でも +200**
+- 敗者: `min(−150, round(−1600 × 期待勝率))` を足す。**最低でも −150 減る**（強い側が負けるほど大きく減る）
+- 期待勝率: `1 / (1 + 10^((相手のBP − 自分のBP) / 10000))`
+- 旧 CLAUDE.md とコード内コメントの「最大 −150」は、実際の式と逆

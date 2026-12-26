@@ -1,8 +1,26 @@
 # 板橋ベイブレード会 — 大会運営システム CLAUDE.md
 
-> このファイルは **Claude Code** が読み込むプロジェクト仕様書。
+ベイブレードX大会をリアルタイム運営するための**単一HTMLファイル群**（ビルド不要・全CSS/JSをHTMLに埋め込み）。
+板橋ベイブレード会（X: @yamizaki）。開発者: 稲垣（INASSY / Inagaki Yammy）。
 
----
+このファイルには全画面共通の決まりだけを置く。画面ごとの仕様は `.claude/rules/`、一覧表は `REFERENCE.md` にある。
+
+## 触る前に読む文書
+
+`.claude/rules/` は対象のファイルを開くと自動で読み込まれる。読み込まれていなければ自分で読む。
+
+| 触るもの | 読む文書 |
+|---|---|
+| UI の新規実装・変更（どの画面でも） | [`.claude/rules/ui.md`](.claude/rules/ui.md)。**6原則に照らした確認結果を1行で報告する** |
+| `score.html`・`ios/` | [`.claude/rules/score-html.md`](.claude/rules/score-html.md)（フォント4種・演出・システムボタンの配置は変更禁止） |
+| `tournament_de.html`・`tournament_de_sub.html` | [`.claude/rules/tournament-de.md`](.claude/rules/tournament-de.md) |
+| `tournament.html` | [`.claude/rules/tournament.md`](.claude/rules/tournament.md) |
+| `block.html`・`tournament_main.html` | [`.claude/rules/block.md`](.claude/rules/block.md) |
+| `index.html`・`player_stats.html` | [`.claude/rules/public-pages.md`](.claude/rules/public-pages.md) |
+| アプリ間のメッセージ（`type`・`cmd`） | `REFERENCE.md` 1章・10章（データの中身は5〜7章） |
+| 保存（localStorage） | `REFERENCE.md` 11章 |
+| パーツ登録／レポート／BP計算 | `REFERENCE.md` 2章／4章／12章 |
+| 新機能の相談 | [`BACKLOG.md`](BACKLOG.md) |
 
 ## 作業方針
 
@@ -25,7 +43,7 @@
 
 ### 実装時に守ること
 
-- PeerJS: 既存 `type` の変更・削除は禁止。新機能は新しい `type` を追加する（下記「絶対に守るルール」2章の type 一覧が正）
+- PeerJS: 既存 `type` の変更・削除は禁止。新機能は新しい `type` を追加する（下記「絶対に守るルール」2章）
 - デザインテーマ（サイバーダーク）・`localStorage` キー/スキーマは無断で変更しない
 - 同じバグを2回直した、または「なぜそうなっているか」説明できない場合は、前の仮説を捨てて調べ直す。それでも直らなければユーザーに判断を仰ぐ
 - 紹介文の生成（最新大会・個別・全員）は `PROMPT_TEMPLATES.md`「選手紹介文生成」を使う
@@ -48,20 +66,7 @@
 
 ### 例外
 
-- **ドキュメント**（`CLAUDE.md` / `REFERENCE.md` / `PROMPT_TEMPLATES.md`）はユーザーが明示した場合、直接編集してよい
-
----
-
-## プロジェクト概要
-
-ベイブレードX大会をリアルタイム運営するための**単一HTMLファイル群**。
-- ビルドツール不要
-- 全CSS・JSをHTMLに埋め込んだ**完全自己完結型**（single-file制約）
-- 開発者: 稲垣 (handle: INASSY / Inagaki Yammy)
-- クラブ: 板橋ベイブレード会（Itabashi Beyblade Club）
-- X: @yamizaki
-
----
+- **ドキュメント**（`CLAUDE.md` / `REFERENCE.md` / `.claude/rules/` / `BACKLOG.md` / `PROMPT_TEMPLATES.md`）はユーザーが明示した場合、直接編集してよい
 
 ## ファイル一覧
 
@@ -69,70 +74,32 @@
 |---|---|---|
 | `tournament.html` | メイン大会管理（ブロック戦シングルエリミ・ベイ登録・参加者管理） | 青 `#0ea5e9` |
 | `tournament_de.html` | ダブルエリミネーション大会管理（標準DE・4色抽選・GFリセット） | 青 `#0ea5e9` |
-| `tournament_de_sub.html` | `tournament_de.html` のLBスタッフ管理子機（4桁コード接続） | 青 `#0ea5e9` |
+| `tournament_de_sub.html` | 子機（サブ機・4桁コード接続）。`tournament_de.html` のLB担当用。`tournament.html` / `souatari.html` にもつながる | 青 `#0ea5e9` |
 | `tournament_evo.html` | EVO JAPAN 2026向け拡張版（当日参加抽選タブ付き） | 青 `#0ea5e9` |
+| `tournament_main.html` | ブロック戦＋子機（`block.html`）連携用の親機。DE 非対応 | 青 `#0ea5e9` |
 | `tag.html` | タッグリーグ管理（スイス＋決勝T） | ピンク `#ec4899` |
 | `souatari.html` | 総当たりリーグ管理 | 青 `#0ea5e9` |
 | `freebattle.html` | フリー対戦管理 | オレンジ `#fb923c` |
-| `block.html` | ブロック戦子機（スタジアム担当者用） | 緑 `#22c55e` |
+| `sit_battle.html` | S.I.T BATTLE LEAGUE の対抗戦運営 | — |
+| `block.html` | ブロック戦子機（スタジアム担当者用）。親機は `tournament_main.html` | 緑 `#22c55e` |
 | `score.html` | OBS用HUDディスプレイ（受信専用・Ver.35） | — |
 | `player_stats.html` | ブレーダー統計ポータル（Google Sheets連携） | 緑 `#00ff88` |
 | `lottery.html` | 抽選アプリ | — |
 | `spectator.html` | 観客向け表示 | — |
 | `score_sub.html` | `tournament_de_sub.html` 連携用の軽量スコアHUD（1920×1000ディスプレイ想定。Tailwind・DSEG7・カメラ機能不使用） | — |
-| `ios/BeyHUD.xcodeproj` | `score.html` を包む iOS アプリ（ネイティブカメラ 60/120/240fps＋ネイティブリプレイ）。詳細は score.html 固有仕様「iOSアプリ連携」 | — |
+| `deck_entry.html` / `team_entry.html` | 参加者用のデッキ登録ページ／S.I.T のオーダー＆デッキ登録ページ | — |
+| `ios/BeyHUD.xcodeproj` | `score.html` を包む iOS アプリ（ネイティブカメラ＋リプレイ） | — |
 | `index.html` | 公開用クラブサイト | — |
+| `sit_battleleague.html` | S.I.T BattleLeague の公開ページ | — |
 | `showcase.html` | 他クラブへのシステム紹介用プレゼンポータル | — |
 | `parts.csv` | ベイブレードパーツマスターデータ。**写しなので直接編集しない**。正本は `kamenacebeyblade/kamen-a-rules` の `refs/parts.csv`。`.github/workflows/sync-parts-csv.yml` が毎時取り込む（急ぐときは Actions から手動実行） | — |
-| `cx_parts_chart.html` | CXパーツ参照チャート（`souatari.html`/`freebattle.html` からiframe参照。`tournament.html`/`tournament_de.html` からは未参照） | — |
+| `cx_parts_chart.html` | CXパーツ参照チャート（`souatari.html`/`freebattle.html` からiframe参照） | — |
 | `maintitle_white.png` | クラブロゴ（白抜き・945×945、透明余白あり） | — |
 | `maintitle_white_trim.png` | 同ロゴの透明余白除去版（773×481）。**イベントレポート専用**。削除禁止 | — |
+| `score_design_official.html` / `test_instruction_lbsub.html` | デザイン見本／LB子機のテスト依頼文。今も使うかは要確認 | — |
 
----
-
-## 通信トポロジー
-
-```
-[tournament.html]  ─┐
-[tournament_de.html]─┤
-[tournament_evo.html]─┤
-[tag.html]         ─┤  PeerJS v1.5.2  →  [score.html] (OBS Browser Source)
-[souatari.html]    ─┤
-[freebattle.html]  ─┤
-[block.html]       ─┘  (独自の BLOCK_INIT も送信)
-```
-
-- **送信側（管理アプリ）**: `conn.send(message)` で送信
-- **受信側（score.html）**: `peer.on('connection')` → `conn.on('data')` でハンドリング
-- 接続コード: 4桁数字をUIで手入力して `Peer(peerId)` でマッチング
-
----
-
-## 技術スタック
-
-### 全管理アプリ共通
-- **Tailwind CSS** (CDN) — `tailwind.config` でカスタムカラー定義
-- **PeerJS v1.5.2** (CDN) — `https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js`
-- **Orbitron** (Google Fonts) — 英数字UI用
-- **Noto Sans JP** (Google Fonts) — 日本語UI用
-
-### tournament_de.html 専用
-- **html2canvas 1.4.1** (CDN) — イベントレポートのPNG生成
-  `https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js`
-
-### score.html 専用
-- **Chakra Petch** (Google Fonts) — 英数字すべて。スコアの数字は同梱の `./font/ChakraPetch-BoldItalic.ttf`（Ver.35〜。Orbitron・DSEG7 は使わない）
-- **FontAwesome 6.5.0** (CDN)
-
-### player_stats.html 専用
-- **Rajdhani** (Google Fonts)
-- **Chart.js 4.4.1** (CDN) — 統計グラフ
-- **FontAwesome 6.5.0** (CDN)
-
-### tag.html 専用
-- **JSZip 3.10.1** (CDN) — データエクスポート
-
----
+管理アプリと `score.html`（OBS のブラウザソース）は、4桁コードの PeerJS（**v1.5.2 固定**）でつながる。管理アプリが送り、`score.html` が受ける。
+例外は `block.html` で、`tournament_main.html` と文字列の貼り付けで受け渡す。
 
 ## デザインテーマ（サイバーダーク）
 
@@ -151,7 +118,7 @@
 | `cyber-text` | `#e2e8f0` | 通常テキスト |
 | `cyber-table-border` | `#1f2937` | 罫線・区切り |
 
-> 塗りの上に文字を載せる場合の文字色は「UI 原則」章の on-color トークンを参照すること。
+> 塗りの上に文字を載せる場合の文字色は[`.claude/rules/ui.md`](.claude/rules/ui.md) の on-color トークンを参照すること。
 
 - `tournament.html` を**UIマスター**とし、他アプリのボタン配置・ヘッダー構成をそれに準拠させる
 - 英数字フォント: **Orbitron** / 日本語フォント: **Noto Sans JP**
@@ -161,51 +128,24 @@
 
 `index.html` / `player_stats.html` は上の「変更禁止」の対象外。触る前に [`.claude/rules/public-pages.md`](.claude/rules/public-pages.md) を読む。
 
----
-
 ## ⚠️ 絶対に守るルール（変更禁止）
 
 ### 1. single-file アーキテクチャ
 - CSS・JSは全てHTMLに埋め込む
 - 外部ファイルへの分割禁止（`parts.csv` と `./font/` ファイルを除く）
-- 「技術スタック」にある CDN の参照は維持・追加してよい
+- 既存の CDN の参照は維持・追加してよい
 
-### 2. PeerJS メッセージタイプ保護
-以下の `type` 値は**変更・削除禁止**。新機能は新しい `type` 値を定義すること。
-
-| type | 用途 |
-|---|---|
-| `REMOTE_CMD` | スコア加算・リセット・カメラ反転等のシステムコマンド |
-| `SET_MATCH` | プレイヤー名・戦績・大会名のセット |
-| `SHOW_PREVIEW` | 次戦予告オーバーレイ表示（`catchphrase` / `p1Stats.rate` を含む → REFERENCE.md 5章） |
-| `HIDE_PREVIEW` | 次戦予告オーバーレイ非表示 |
-| `NEXT_BATTLE_CALL` | 旧互換（削除禁止） |
-| `SHOW_OVERLAY` | 大会結果等の全画面HTML表示 |
-| `HIDE_OVERLAY` | 全画面オーバーレイ非表示 |
-| `SCROLL_OVERLAY` | オーバーレイスクロール |
-| `SET_BEYBLADE` | 使用ベイブレード名の表示反映 |
-| `BLOCK_INIT` | ブロック子機への一括初期化 |
-| `SHOW_SCORE_VIEW` | 次戦予告・休憩・オーバーレイを全て非表示にしてスコア画面へ戻す |
-| `BREAK_START` | 休憩中オーバーレイ表示（`p1`/`p2`/`logoDataUrl`/`previewBackground`/`logoSrc`/`showLogo` を含む） |
-| `BREAK_END` | 休憩中オーバーレイ非表示 |
-| `BREAK_RECAP` | 休憩中の振り返り演出データ送信（`BREAK_START` 直後）。フィールド仕様は REFERENCE.md 6章 |
-| `DE_BEY_SELECT` | サブ機(`tournament_de_sub.html`)→親機。ベイ選択を `match.beyP1`/`beyP2` に保存させる |
-| `DE_PREVIEW_REQUEST` | サブ機→親機。📢タップによる次戦予告リクエスト。フロー詳細は REFERENCE.md 7章 |
-| `DE_PREVIEW_PAYLOAD` | 親機→サブ機。`DE_PREVIEW_REQUEST` への応答。サブ機はこれをそのまま `SHOW_PREVIEW` として自分のscore/score_sub接続へ転送する |
-| `SHOW_ALL_BEYS` | `tournament_de.html`→score.html。対戦画面の「ALL」ボタン。両者のデッキ全体（`p1`=画面左 / `p2`=画面右、ベイ名の配列）をベイ名枠に並べる。`SET_BEYBLADE`・`SET_MATCH`・リセットで自動解除 |
-| `HIDE_ALL_BEYS` | `SHOW_ALL_BEYS` の表示をやめ、選択中のベイ名表示に戻す |
-
-- `SHOW_OVERLAY` を送信した場合、モーダルを閉じる時に必ず `HIDE_OVERLAY` も送信すること
+### 2. メッセージ `type` の保護
+- **既存の `type` は変更・削除禁止。** 一覧は `REFERENCE.md` 10章。**表に無くても、コードで使われていれば同じく保護の対象**
+- 新機能は新しい `type` を定義し、10章の表に足す。`score.html` に `cmd` を足したら1章の表に足す
+- `SHOW_OVERLAY` を送信した場合、モーダルを閉じる時に必ず `HIDE_OVERLAY` も送信する
 
 ### 3. iOS対応
 - 全ボタンに `touch-action: manipulation` を付与（iOS遅延対策）
 - `handleTouch` 等のタップ遅延対策ロジックを維持すること
 - `maximum-scale=1.0, user-scalable=no` のviewport設定を維持
 
-### 4. score.html 保護
-`score.html` と `ios/` を触る前に [`.claude/rules/score-html.md`](.claude/rules/score-html.md) を読む（フォント4種・演出・システムボタンの配置は変更禁止）。
-
-### 5. file:// 制限
+### 4. file:// 制限
 - `fetch('parts.csv')` はローカルの `file://` では動作しない
 - 開発時はローカルサーバー経由でアクセスすること（macOS 環境）:
   ```bash
@@ -214,82 +154,16 @@
   → `http://localhost:5500/tournament_de.html` 等で開く。VS Code の Live Server 拡張でも可
 - 実機 iPhone で確認する場合は Mac と同一 Wi-Fi で `http://<MacのIP>:5500/` にアクセス（IP は `ipconfig getifaddr en0`）。iOS Simulator でも確認可
 
-### 6. localStorage キーの分離
+### 5. localStorage
 
-`tournament_de.html` のイベントレポート機能は、大会本体とは**別のキー**にデータを保存する。
+容量の上限は約5MB。達すると `saveState()` が無言で失敗し続け、**大会進行データが保存されなくなる**。
 
-| キー | 内容 |
-|---|---|
-| `tbh_tournament_de` | 大会状態（`saveState()` / `loadState()`） |
-| `tbh_de_report_photo` | 記念撮影写真（dataURL + クロップ情報） |
-| `tbh_de_report_note` | 編集後記のテキスト |
-| `bayPhoto_{encodeURIComponent(参加者名)}` | ベイ確認写真（`tournament.html` / `tournament_de.html`）。**長辺1280px・JPEG品質0.85に圧縮して保存**（`tournament_de.html` のみ。`tournament.html` は非圧縮） |
-| `tbh_score_match_state` | `score.html` の試合進行スナップショット（**保存から3時間で無効**） |
-| `tbh_cam_scale` / `tbh_cam_tx` / `tbh_cam_ty` / `tbh_cam_rot` | `score.html` のカメラ映像の拡大・位置・回転（期限なし。再起動後も引き継ぐ） |
-| `tbh_score_sub_state` | `score_sub.html` の試合進行スナップショット（**保存から3時間で無効**。`tbh_score_match_state` とは別系統） |
-| `tbh_de_sub_score_links` | `tournament_de_sub.html` が保持する score.html/score_sub.html 接続コード（`{score, sub}`）。次回起動時に自動再接続 |
-
-- **写真・編集後記を `tbh_tournament_de` に混ぜてはならない。** 写真は圧縮後でも300KB前後あり、
-  混ぜると localStorage の容量上限に達したとき**大会データごと保存に失敗する**
-- レポート機能の実装時に `saveState()` / `loadState()` を変更しないこと
-- **写真データを PeerJS メッセージや Google Sheets の同期ペイロードに含めないこと**
-- **ベイ確認写真は必ず圧縮してから保存すること。** 無圧縮のiPhone写真は4〜7MBあり、
-  localStorage の上限（約5MB）を1〜2枚で使い切る。上限に達すると `saveState()` が
-  無言で失敗し続け、**大会進行データが保存されなくなる**
-- 写真の保存は必ず try/catch で囲み、QuotaExceededError を握りつぶさないこと
-- 旧仕様キー（`bayPhoto_` + 生の参加者名）が残っている可能性があるため、
-  読み取り・削除では両形式を対象にすること
-
----
-
-## UI 原則（デジタル庁デザインシステムの姿勢を参照）
-
-> 参照元: https://design.digital.go.jp/dads/
-> **準拠ではなく判断基準として参照する。** サイバーダークのデザインテーマは
-> ブランドの核であり、本原則より常に優先する。
-
-### 適用範囲
-
-| 区分 | ファイル | 適用 |
-|---|---|---|
-| 操作系 | `tournament.html` / `tournament_de.html` / `tournament_evo.html` / `tournament_de_sub.html` / `block.html` / `tag.html` / `souatari.html` / `freebattle.html` | ✅ 全原則 |
-| 表示系 | `score.html` / `spectator.html` | ❌ 演出優先（原則6の視認距離のみ考慮） |
-| 公開系 | `index.html` / `showcase.html` / `player_stats.html` / `sit_battleleague.html` | △ 原則2・3・4のみ |
-
-### 6原則
-
-1. **押し間違えさせない** — 操作系のタップ対象は最小 44×44px（`min-height` / `min-width`）。破壊的操作（削除・リセット・確定）は隣接ボタンと 8px 以上離す
-2. **状態を必ず見せる** — `:focus-visible` に明示リングを付与。押下・無効・処理中の状態を色以外（形・文字・アイコン）でも判別可能にする
-3. **色だけに頼らない** — 勝敗・ブロック・チームの区別は色＋文字/アイコンを併用する
-4. **コントラストを確保する** — 本文テキストは背景に対し 4.5:1 以上。**塗り（ボタン背景）の上に載せる文字は下表の on-color トークンを使う**
-5. **初見の人が使える** — `block.html` 等、常設スタッフ以外が触る画面は説明なしで操作できること
-6. **迷ったら情報量より明快さ** — 1画面に詰め込まず、当日の判断速度を優先する
-
-### on-color トークン（原則4）
-
-塗りの上に白文字を載せるとコントラスト不足になるため、以下を使う。
-**既存の塗り色（背景側）は一切変更しない。文字色のみ差し替える。**
-
-| Tailwindキー | 塗り色 | on-color（文字色） | コントラスト |
-|---|---|---|---|
-| `cyber-on-orange` | `#ffaa00` | `#1a1200` | 9.9:1 |
-| `cyber-on-green` | `#22c55e` | `#04220f` | 8.9:1 |
-| `cyber-on-blue` | `#0ea5e9` | `#04263a` | 7.4:1 |
-| `cyber-on-pink` | `#ec4899` | `#2b0c1a` | 8.2:1 |
-
-- `cyber-red` `#ff0055` は白文字・黒文字とも 4.5:1 に届かない。
-  **塗りボタンには使わず**、アウトライン形式（背景 `#0a0e17` ＋ 文字 `#ff0055` ＋ 同色枠線）にする
-- 暗背景 `#0a0e17` / `#111827` の上に置く**文字色**としては、
-  既存の `cyber-blue` / `cyber-green` / `cyber-pink` / `cyber-orange` / `cyber-red` は
-  すべて 4.5:1 を満たしているため変更不要
-
-### 適用タイミング
-
-- **新規実装・UI変更時のみ適用**。既存箇所の一括改修は行わない
-- 該当ファイルを触ったついでに、その画面内だけ整えるのは可
-- 新規実装・UI変更の際は、6原則に照らした確認結果を1行で報告すること
-
----
+- キー名・スキーマを無断で変更しない（一覧は `REFERENCE.md` 11章）
+- **写真・編集後記を大会状態のキー（`tbh_tournament_de` など）に混ぜない。** レポート機能の実装時に `saveState()` / `loadState()` を変更しない
+- **写真は必ず圧縮してから保存する**（無圧縮の iPhone 写真は4〜7MB）
+- 写真の保存は必ず try/catch で囲み、QuotaExceededError を握りつぶさない
+- **写真データを PeerJS メッセージや Google Sheets の同期ペイロードに含めない**
+- ベイ確認写真の読み取り・削除は、旧キー（`bayPhoto_` + 生の参加者名）も対象にする
 
 ## ベイ名の組み立て（パーツ登録・全アプリ共通）
 
@@ -299,117 +173,12 @@
 - `parts.csv` の表示名に空白を入れて区切ろうとしないこと。読み込み時に `trim()` で消える
 - 2026-11 以前に「〜V21-60」形式で登録・記録されたベイ名は、新しい表記と別のベイとして集計される
 
----
+## 開発環境（macOS）
 
-## PeerJS REMOTE_CMD コマンド一覧
-
-詳細コマンドリスト・score.html HUD仕様・ベイブレードパーツ登録仕様 → [`REFERENCE.md`](REFERENCE.md)
-
----
-
-## BP（ベイパワー）計算ロジック
-
-- スケール: **10,000ベース**（Eloライク）
-- 勝者: 最小 **+200** / 最大可変
-- 敗者: 最大 **−150**
-- フロア: **10,000**（下限固定）
-- 勝敗別に異なるパスで計算
-
----
-
-## score.html 固有仕様
-
-→ [`.claude/rules/score-html.md`](.claude/rules/score-html.md)（iOSアプリ連携を含む。`score.html`・`ios/` を開くと自動で読み込まれる）
-
----
-
-## tournament.html 固有仕様
-
-- **UIマスター**。他アプリのUI基準となる
-- `localStorage` で大会状態を保存・再開（キー: `tbh_tournament`）
-- **ブロック戦シングルエリミ**: A〜D 各ブロック → 準決勝 → 決勝 + 3位決定戦
-- Bay Checkフォト撮影機能
-- CSV出力 / テキスト出力（ベイ名のみ）
-- CXパーツ参照モーダル: `#cxChartModal` を**HTML内に直書き**（`openCxChart()` / `closeCxChart()`）
-  - Base64画像25枚（メインブレード12種＋アシストブレード13種・JPEG）・約414KB を同梱。`tournament_de.html` にも同一の実装がある
-  - 別ファイルの `cx_parts_chart.html`（メインブレード13種・アシストブレード13種・カラーバリエーション表示あり・画像80枚）は内容がより新しいが、`tournament.html`/`tournament_de.html` からは参照されていない
-  - 📋 iframe 化してファイルサイズを削減する作業がバックログにある（未着手）
-- カスタムalert/confirm: `showAlert()` / `showConfirm()`（ネイティブダイアログ不使用）
-- リモートコントロールモーダル: score.htmlへの各種コマンド送信パネル
-
----
-
-## tournament_de.html 固有仕様
-
-→ [`.claude/rules/tournament-de.md`](.claude/rules/tournament-de.md)（`tournament_de.html`・`tournament_de_sub.html` を開くと自動で読み込まれる）
-
----
-
-## block.html 固有仕様
-
-- **3人チーム戦**: 先鋒・次鋒・大将の3ポジション
-- **生存ルール（サバイバル）**: 勝者は次の相手と連続対戦。負けた側のみ交代
-- 3本先取でチーム勝利
-- 親機（tournament.html等）から `BLOCK_INIT` で一括初期化
-- score.htmlとは別に独立したPeerJS接続を持つ
-
----
-
-## player_stats.html 固有仕様
-
-- **Google Sheets CSV**（公開URL）から `fetch` で取得
-- `🌀 ベイ集計` シート: お気に入りベイブレード上位5件
-- 用語: **BLADER / ブレーダー**（「PLAYER」は使わない）
-- 受賞歴は日付降順ソート
-- ライバルをクリックするとジャンプ検索
-
----
-
-## 外部サービス連携
-
-| サービス | 用途 |
-|---|---|
-| **Google Sheets** | player_stats・BP計算・イベント履歴のデータバックエンド（CSV公開URL経由）|
-| **Google Sheets（大会予定）** | イベントレポートの次回大会予告。**`player_stats.html` とは別のスプレッドシート**。CSV公開URL経由・5秒タイムアウト・失敗時はフォールバック |
-| **PeerJS v1.5.2** | アプリ間リアルタイム通信 |
-| **OBS** | 配信。score.htmlをブラウザソースとして使用 |
-| **Tonamel** | 事前参加登録・公開イベントページのみ（API連携なし） |
-| **allorigins.win** | CORSプロキシ（OGP画像取得用） |
-| **ローカルサーバー（`python3 -m http.server` / Live Server 等）** | ローカル開発（CSV fetch対応） |
-| **X (Twitter) @yamizaki** | クラブ公式アカウント |
-
----
-
-## 開発ワークフロー
-
-### 開発環境（macOS）
-
-- 2026-10 に Windows から macOS へ移行済み。作業ディレクトリ: `/Users/yamiz/Documents/ベイ会アプリ`
-- 改行は LF（CRLF の混入なし）。シェルは zsh（日本語パスは必ず引用符で囲む）
-- `node` / `pwsh`（PowerShell）は未インストール。DE ブラケット検証は Python 版を使う:
+- シェルは zsh（日本語パスは必ず引用符で囲む）。改行は LF
+- `node` / `pwsh` は未インストール。検証は Python 版を使う:
   `python3 _verify_de_bracket.py`（20人DEのルーティング全出力）/
-  `python3 _verify_lb_map.py`（参考画像との LB 対応表）。共通ロジックは `_de_topology.py`。
-  `python3 _verify_cp.py`（キャッチコピー生成ロジックのセルフチェック。旧 `_verify_cp.js` の移植）。
-- 大きな動画・PDF（`movie.mov` 等）は作業ディレクトリ直下にあるが、アプリの動作には不要
-- Xcode 27 導入済（iOS アプリ `ios/BeyHUD.xcodeproj` のビルド用）。署名は Xcode の自動署名（Apple ID）
-
----
-
-## 未実装・検討中（バックログ）
-
-| 機能 | 対象ファイル | ステータス |
-|---|---|---|
-| DE: LB未対戦優先落下順 | `tournament_de.html` | 📋 検討中 |
-| 決まり手トラッキング | `tournament_de.html` | ✅ 実装済（レポートで決まり手分布・記録を集計） |
-| 決まり手統計（フィニッシュタイプ別） | `tournament_de.html` | ✅ 実装済（イベントレポート内。`player_stats.html` 側は未着手のため別行） |
-| 決まり手統計（ベイブレード別勝率） | `player_stats.html` | 🔍 調査中 |
-| PeerJS URL parameter自動接続（`score.html?peer=1234`） | `score.html` | ✅ 実装済 |
-| PeerJS 自動再接続ロジック | 全管理アプリ | 📋 検討中（`tournament_de_sub.html`→score.html/score_sub.htmlの SCORE LINK 接続のみ ✅ 実装済。`tbh_de_sub_score_links` に保存したコードで次回起動時に自動再接続。他アプリ・他接続経路は未着手） |
-| BX-09 Battle Pass Bluetooth連携 | — | 🔍 Bluefy経由で調査中 |
-| クラブ間リーグ提案 | `showcase.html` | 📋 企画中 |
-| レポート機能の他アプリ展開（`tournament.html` / `souatari.html`） | 各管理アプリ | 📋 検討中 |
-| CXチャートの Base64 → iframe 分離（約552KB削減） | `tournament.html`, `tournament_de.html` | 📋 検討中 |
-| `cx_parts_chart.html` の内容を正とする統合 | `cx_parts_chart.html` | 📋 検討中 |
-| UI原則の既存箇所への段階適用（44px / focus-visible / on-color） | 操作系全ファイル | 📋 検討中 |
-| score.html の iOS アプリ化（ネイティブカメラ・リプレイ） | `ios/BeyHUD`, `score.html` | ✅ 実装済（実機確認済） |
-| iOS アプリ: 外部モニター専用 16:9 画面 | `ios/BeyHUD` | ✅ 実装済（HDMI 専用画面・HUD 複製・ズーム同期） |
+  `python3 _verify_lb_map.py`（参考画像との LB 対応表）/
+  `python3 _verify_cp.py`（キャッチコピー生成のセルフチェック）。共通ロジックは `_de_topology.py`
+- iOS アプリのビルドは Xcode 27。署名は自動署名（Apple ID）
+- 大きな動画（`movie.mov` 等）は直下にあるが、アプリの動作には不要

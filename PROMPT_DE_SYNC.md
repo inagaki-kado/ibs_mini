@@ -67,7 +67,7 @@ DE側は巨大なので Grep＋部分Readで該当関数だけ読むこと。DE�
 ■ Phase 3（レポート）
 8. イベントレポート
    - DE の openReportModal 以降の report* 群を移植。souatari.html に移植済みの実装があるので、そちらとの差分が小さければ souatari 版を土台にしてよい
-   - 紙面2枚の構成・html2canvas の制約（box-shadow等禁止、fonts.ready、transform解除、flex:0 0 auto、maintitle_white_trim.png）は CLAUDE.md「イベントレポート機能」に従う
+   - 紙面2枚の構成・html2canvas の制約（box-shadow等禁止、fonts.ready、transform解除、flex:0 0 auto、maintitle_white_trim.png）は `.claude/rules/tournament-de.md`「イベントレポート機能」に従う
    - localStorage キーは tbh_tournament_report_photo / tbh_tournament_report_note のように大会本体（tbh_tournament）と分離。saveState/loadState は変更しない
 
 各 Phase の最後に、変更した関数と行番号、localhost:5500 での確認手順、UI原則6項目の確認結果1行を報告してください。
