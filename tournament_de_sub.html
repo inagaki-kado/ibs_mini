@@ -328,9 +328,42 @@
     return [0, 3, 4, 7, 8, 11, 12, 15].every(i => hasBye(r0[i]))
         && [1, 2, 5, 6, 9, 10, 13, 14].every(i => !hasBye(r0[i]));
   }
+  // 親機 tournament_de.html の WB_PLAY_NUMBER_20 と同じ表
+  const SUB_WB_PLAY_NUMBER_20 = {
+    '0-0':1,  '0-4':2,  '0-8':3,  '0-12':4,
+    '1-7':5,  '1-5':6,  '1-3':7,  '1-1':8,
+    '1-6':9,  '1-4':10, '1-2':11, '1-0':12,
+    '2-2':13, '2-0':14, '2-3':15, '2-1':16,
+    '3-1':17, '3-0':18,
+    '4-0':19,
+  };
+  // 親機 buildAutoWbPlayNumbers と同じ（番号表が無い人数の表示用番号）
+  function subAutoWbPlayNumbers(wb) {
+    if (!wb || wb.length < 2) return null;
+    const isPlayer = p => !!p && p.id !== 'BYE';
+    const map = {};
+    let num = 0, prev = [];
+    wb.forEach((round, r) => {
+      const cur = round.map((m, i) => {
+        const a = r === 0 ? isPlayer(m.p1) : prev[i * 2].out;
+        const b = r === 0 ? isPlayer(m.p2) : prev[i * 2 + 1].out;
+        const waits = r === 0 ? 0 : (prev[i * 2].real ? 1 : 0) + (prev[i * 2 + 1].real ? 1 : 0);
+        return { i, real: a && b, out: a || b, waits };
+      });
+      cur.filter(c => c.real)
+        .sort((x, y) => x.waits - y.waits || x.i - y.i)
+        .forEach(c => { map[`${r}-${c.i}`] = ++num; });
+      prev = cur;
+    });
+    return num ? map : null;
+  }
   function subWbPlayNumber(rIdx, mIdx) {
-    if (!subIsTonamel24()) return null;
-    return SUB_WB_PLAY_NUMBER_24[`${rIdx}-${mIdx}`] ?? null;
+    const wb = appState?.winnersBracket;
+    let map = null;
+    if (subIsTonamel24()) map = SUB_WB_PLAY_NUMBER_24;
+    else if (appState?.participants?.length === 20 && wb?.[0]?.length === 16) map = SUB_WB_PLAY_NUMBER_20;
+    else map = subAutoWbPlayNumbers(wb);
+    return map?.[`${rIdx}-${mIdx}`] ?? null;
   }
   // 親機の LB 列見出しと同じ表記（LB R0 は「①〜⑧敗者 vs BYE」の合流前ラウンド）
   function subLbRoundLabel(rIdx, total) {

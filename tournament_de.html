@@ -3811,8 +3811,31 @@
       if (participants.length === 24) return wbSeedIsTonamel24() ? WB_PLAY_NUMBER_24 : null;
       return null;
     }
+    // 番号表が無い人数の表示用番号。WB の実戦（BYE を除く）に回戦順で振る。
+    // 同じ回戦の中では、前の試合を待たずに始められるものを先にする。
+    function buildAutoWbPlayNumbers(wb) {
+      if (!wb || wb.length < 2) return null;
+      const isPlayer = p => !!p && p.id !== 'BYE';
+      const map = {};
+      let num = 0, prev = [];
+      wb.forEach((round, r) => {
+        const cur = round.map((m, i) => {
+          const a = r === 0 ? isPlayer(m.p1) : prev[i * 2].out;
+          const b = r === 0 ? isPlayer(m.p2) : prev[i * 2 + 1].out;
+          const waits = r === 0 ? 0 : (prev[i * 2].real ? 1 : 0) + (prev[i * 2 + 1].real ? 1 : 0);
+          return { i, real: a && b, out: a || b, waits };
+        });
+        cur.filter(c => c.real)
+          .sort((x, y) => x.waits - y.waits || x.i - y.i)
+          .forEach(c => { map[`${r}-${c.i}`] = ++num; });
+        prev = cur;
+      });
+      return num ? map : null;
+    }
+
+    // カードや進行ガイドに出す番号。番号表があればそれを、無ければ自動採番を使う。
     function getWbPlayNumber(roundIdx, matchIdx) {
-      const map = getWbPlayNumberMap();
+      const map = getWbPlayNumberMap() || buildAutoWbPlayNumbers(winnersBracket);
       if (!map) return null;
       return map[`${roundIdx}-${matchIdx}`] ?? null;
     }
@@ -3899,14 +3922,16 @@
         const lbLabel = getDeRoundLabel('lb', lbR, 0);
         const wbLabel = getDeRoundLabel('wb', feeder.r, 0);
         const arrow = waitName ? ` → ${lbLabel} ${waitName} の相手` : '';
-        suggestedWbMatchLabel = `${wbLabel} — ${feeder.match.p1.name} vs ${feeder.match.p2.name}${arrow}`;
+        const num = getWbPlayNumber(feeder.r, feeder.m);
+        suggestedWbMatchLabel = `${num ? `#${num} ` : ''}${wbLabel} — ${feeder.match.p1.name} vs ${feeder.match.p2.name}${arrow}`;
         return;
       }
       // LB R1 のみの段階など: 従来スコアで WB R0 進行を補助
       const fallback = pickFallbackWbMatch();
       if (fallback) {
         suggestedWbMatchKey = fallback.key;
-        suggestedWbMatchLabel = `${getDeRoundLabel('wb', fallback.r, 0)} — ${fallback.match.p1.name} vs ${fallback.match.p2.name}`;
+        const num = getWbPlayNumber(fallback.r, Number(fallback.key.split('-')[2]));
+        suggestedWbMatchLabel = `${num ? `#${num} ` : ''}${getDeRoundLabel('wb', fallback.r, 0)} — ${fallback.match.p1.name} vs ${fallback.match.p2.name}`;
       } else {
         suggestedWbMatchKey = null;
         suggestedWbMatchLabel = '';
@@ -3915,7 +3940,7 @@
 
     // トナメル24: ウィナーズ1回戦（①〜⑧）が全消化済みで、2回戦（⑨〜⑯）に未消化が残るか
     function tonamel24R1DoneR2Pending() {
-      if (!isTonamel24() || !winnersBracket.length) return false;
+      if (!isTonamel24() || !getWbPlayNumberMap() || !winnersBracket.length) return false;
       const r0 = winnersBracket[0] || [];
       const r0real = r0.filter((m, i) => getWbPlayNumber(0, i) != null);
       if (!r0real.length || !r0real.every(m => m.winner !== null)) return false;
