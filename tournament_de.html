@@ -1513,7 +1513,7 @@
       if (peer) peer.destroy();
       peer = new Peer();
       peer.on('error', (err) => {
-        console.error(err);
+        console.error(err); if (window.tbhLinkWanted) { resetLinkUI(); return; }
         if (err.type === 'peer-unavailable' && _retryTarget && _retryCount < 5) {
           _retryCount++;
           const btn = document.getElementById('btn-connect');
@@ -10345,6 +10345,53 @@
   </div>
 </div>
 </div><!-- /#app-wrapper -->
+<script>
+  // score.html との接続が、こちらから切っていないのに切れたら、自動でつなぎ直す。
+  // CONN / DISCONN / ✖ を押したら自動の繋ぎ直しはやめる（次に自分でつながったら、また見張る）
+  (() => {
+    let lost = false, nextAt = 0, code = '', badSince = 0;
+    window.tbhLinkWanted = false; // true の間は、接続エラーのダイアログを出さない
+    const say = (msg, type) => {
+      if (typeof showToast === 'function') return showToast(msg, type, 3000);
+      const t = document.createElement('div');
+      t.setAttribute('role', 'status');
+      t.textContent = (type === 'err' ? '! ' : '✓ ') + msg;
+      t.style.cssText = 'position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:10000;width:min(92vw,420px);box-sizing:border-box;background:#111827;color:#e2e8f0;border:1px solid ' + (type === 'err' ? '#ff0055' : '#22c55e') + ';border-left-width:4px;border-radius:10px;padding:10px 14px;font-size:13px;line-height:1.5;pointer-events:none';
+      document.body.appendChild(t);
+      setTimeout(() => t.remove(), 3000);
+    };
+    document.addEventListener('click', e => {
+      const el = e.target.closest && e.target.closest('[onclick]');
+      if (el && /connectLink|forceResetLink/.test(el.getAttribute('onclick'))) { window.tbhLinkWanted = false; lost = false; }
+    }, true);
+    setInterval(() => {
+      // 電源断や回線断では、PeerJS は切れたと知らせてこない。通信経路の不調が10秒続いたら切れたとみなす
+      const pc = conn && conn.open && conn.peerConnection;
+      if (pc && (pc.iceConnectionState === 'disconnected' || pc.connectionState === 'failed')) {
+        if (!badSince) badSince = Date.now();
+        if (Date.now() - badSince > 10000) { badSince = 0; conn.close(); resetLinkUI(); }
+        return;
+      }
+      badSince = 0;
+      if (conn && conn.open) {
+        if (lost) say('score との接続が戻りました', 'ok');
+        lost = false;
+        window.tbhLinkWanted = true;
+        code = document.getElementById('linkCodeInput').value;
+        return;
+      }
+      if (!window.tbhLinkWanted) return;
+      const now = Date.now();
+      if (!lost) { lost = true; nextAt = now + 2000; say('score との接続が切れました。つなぎ直しています', 'err'); return; }
+      if (now < nextAt || navigator.onLine === false) return;
+      // 仲介サーバーから外れているときは、先にそちらを戻す
+      if (peer && peer.disconnected && !peer.destroyed) { peer.reconnect(); nextAt = now + 3000; return; }
+      nextAt = now + 8000;
+      document.getElementById('linkCodeInput').value = code;
+      connectLink();
+    }, 1000);
+  })();
+</script>
 <script>
   // 会場のネット不調への備え: 一度開いた端末では、ネットが切れても画面が開くようにする（中身は sw.js）
   (() => {
