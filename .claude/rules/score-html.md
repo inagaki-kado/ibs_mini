@@ -10,7 +10,7 @@ paths:
 > 見た目の上書きは `<style id="design-b">`（`</head>` の直前）に集めてある。上の基本スタイルを直接いじるより、このブロックで上書きする。
 > 切り替え前の見本と比較ページ（`score_design_b.html`・`design_compare.html`）は手元のみ（未コミット）。
 >
-> **2026-12-15 に「公式大会画面に寄せたデザイン」（design-official）を本番へ反映した。** 見本 `score_design_official.html` で Gemini レビュー3回を経たもの。
+> **2026-12-15 に「公式大会画面に寄せたデザイン」（design-official）を本番へ反映した。** 見本 `score_design_official.html`（2026-12-26 に `バックアップ/整理_20261226/` へ移動）で Gemini レビュー3回を経たもの。
 > `<style id="design-official">`（design-b の後ろ）と `<script id="design-official-js">`（`</body>` の直前）を design-b の上に重ねて上書きしている。下の項目のうち design-b 時代の記述は、design-official で上書きされた部分を「→」で注記した。
 > - 画面の四隅に部品を分けて置く：左右端の縦長のポイント枠（何点先取かをマスで見せ、下端に点数）／上の角にベイ名の帯（黒地・緑の枠・タイプの丸アイコン）／下の角に選手カード（名前と、その上に RANK・BP・WR の1段）
 > - 決まり手ボタン（運営用）はポイント枠の内側。`body.pro-mode` で消える

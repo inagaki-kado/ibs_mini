@@ -96,7 +96,6 @@
 | `cx_parts_chart.html` | CXパーツ参照チャート（`souatari.html`/`freebattle.html` からiframe参照） | — |
 | `maintitle_white.png` | クラブロゴ（白抜き・945×945、透明余白あり） | — |
 | `maintitle_white_trim.png` | 同ロゴの透明余白除去版（773×481）。**イベントレポート専用**。削除禁止 | — |
-| `score_design_official.html` / `test_instruction_lbsub.html` | デザイン見本／LB子機のテスト依頼文。今も使うかは要確認 | — |
 
 管理アプリと `score.html`（OBS のブラウザソース）は、4桁コードの PeerJS（**v1.5.2 固定**）でつながる。管理アプリが送り、`score.html` が受ける。
 例外は `block.html` で、`tournament_main.html` と文字列の貼り付けで受け渡す。
