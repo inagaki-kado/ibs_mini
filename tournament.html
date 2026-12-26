@@ -264,15 +264,17 @@
     </div>
 
     <div id="pasteModal" class="hidden fixed inset-0 bg-cyber-bg bg-opacity-80 flex-col items-center justify-center z-50 p-4">
-      <div class="bg-cyber-dark p-6 rounded-lg shadow-xl w-full max-w-lg border border-cyber-green neon-green flex flex-col h-[60vh]">
+      <div class="bg-cyber-dark p-6 rounded-lg shadow-xl w-full max-w-lg border border-cyber-green neon-green flex flex-col h-[70vh] overflow-y-auto">
         <h2 class="text-xl font-sf text-cyber-green mb-2">📋 BATCH IMPORT</h2>
         <p class="mb-4 text-cyber-text text-xs opacity-80 leading-relaxed">
           スプレッドシート等からコピーしたテキストを貼り付けてください。<br>
           <span class="text-cyber-blue">名前, メモ, ランク, ベイパワー, 試合数, 勝利数, 敗北数</span> の順で並べてください。<br>
           <span class="text-cyber-pink">※勝率は自動計算されるため、入力は不要です。</span>
         </p>
-        <textarea id="pasteArea" class="flex-1 w-full p-3 bg-cyber-bg border border-cyber-green rounded text-cyber-text focus:outline-none focus:border-cyber-blue resize-none font-sans text-sm mb-4"></textarea>
-        <div class="flex gap-4">
+        <label class="flex items-center justify-center min-h-[44px] mb-3 rounded border border-cyber-blue text-cyber-blue font-bold text-sm cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-white shrink-0" style="touch-action:manipulation">📄 Tonamel の CSV から名前を入れる<input type="file" accept=".csv,text/csv" class="sr-only" onchange="loadTonamelCsv(this)"></label>
+        <div id="tonamelSummary" role="status" class="hidden mb-3 text-xs leading-relaxed whitespace-pre-line text-cyber-orange border border-cyber-orange rounded p-2 overflow-y-auto max-h-[16vh] shrink-0"></div>
+        <textarea id="pasteArea" class="flex-1 min-h-[96px] shrink-0 w-full p-3 bg-cyber-bg border border-cyber-green rounded text-cyber-text focus:outline-none focus:border-cyber-blue resize-none font-sans text-sm mb-4"></textarea>
+        <div class="flex gap-4 shrink-0">
           <button onclick="closePasteModal()" class="flex-1 bg-cyber-bg text-cyber-text px-4 py-3 rounded border border-cyber-table-border font-sf transition-colors">CANCEL</button>
           <button onclick="processPasteData()" class="flex-1 bg-cyber-green hover:bg-cyber-green/80 text-cyber-bg px-4 py-3 rounded font-bold shadow font-sf">IMPORT</button>
         </div>
@@ -2874,9 +2876,85 @@
       }, 0);
     }
 
-    function openPasteModal() { document.getElementById('pasteArea').value = ''; document.getElementById('pasteModal').classList.remove('hidden'); document.getElementById('pasteModal').classList.add('flex'); setTimeout(() => document.getElementById('pasteArea').focus(), 100); }
+    function openPasteModal() { document.getElementById('pasteArea').value = ''; document.getElementById('tonamelSummary').classList.add('hidden'); document.getElementById('pasteModal').classList.remove('hidden'); document.getElementById('pasteModal').classList.add('flex'); setTimeout(() => document.getElementById('pasteArea').focus(), 100); }
     function closePasteModal() { document.getElementById('pasteModal').classList.add('hidden'); document.getElementById('pasteModal').classList.remove('flex'); }
     
+    // Tonamel の EntryInfo CSV → BATCH IMPORT 用のテキスト。端末の中だけで読み、どこにも送らない。
+    // ここでは欄に入れるまで。参加者への追加は、中身を見て IMPORT を押したとき。
+    function parseCsvRows(text) {
+      const rows = []; let row = [], cell = '', quoted = false;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (quoted) {
+          if (c !== '"') cell += c;
+          else if (text[i + 1] === '"') { cell += '"'; i++; }
+          else quoted = false;
+        } else if (c === '"') quoted = true;
+        else if (c === ',') { row.push(cell); cell = ''; }
+        else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+        else if (c !== '\r') cell += c;
+      }
+      if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+      return rows.filter(r => r.some(v => v.trim() !== ''));
+    }
+
+    function buildTonamelImport(text, registeredNames) {
+      const rows = parseCsvRows(text.replace(/^\uFEFF/, ''));
+      const head = (rows[0] || []).map(h => h.trim());
+      // 名前の列と戦績公開の回答は、回によって書き方が違う
+      const iName = head.findIndex(h => h === 'エントリー名' || h === 'ブレーダー名'), iAccount = head.indexOf('アカウント名'), iStatus = head.indexOf('ステータス');
+      const iRecord = head.findIndex(h => h.includes('戦績'));
+      if (iName < 0 || iStatus < 0) return null;
+      const res = { names: [], cancelled: 0, waiting: [], registered: [], duplicated: [], refused: [], noAnswer: [] };
+      const seen = new Set((registeredNames || []).map(n => String(n).trim()));
+      const added = new Set();
+      rows.slice(1).forEach(r => {
+        const name = ((r[iName] || '').trim() || (iAccount >= 0 ? (r[iAccount] || '').trim() : '')).replace(/[\t\r\n]+/g, ' ');
+        const status = r[iStatus] || '';
+        if (!name) return;
+        if (status.includes('エントリーキャンセル')) { res.cancelled++; return; }
+        if (status.includes('キャンセル待ち')) { res.waiting.push(`${name}（${(status.match(/キャンセル待ち\d*/) || [''])[0]}）`); return; }
+        if (seen.has(name)) { res.registered.push(name); return; }
+        if (added.has(name)) res.duplicated.push(name);
+        added.add(name);
+        res.names.push(name);
+        if (iRecord >= 0) {
+          const ans = (r[iRecord] || '').trim();
+          if (ans.startsWith('【不許可】')) res.refused.push(name);
+          else if (!ans.startsWith('【許可】') && !ans.startsWith('【了承】')) res.noAnswer.push(name);
+        }
+      });
+      return res;
+    }
+
+    async function loadTonamelCsv(input) {
+      const file = input.files && input.files[0];
+      input.value = '';
+      if (!file) return;
+      const box = document.getElementById('tonamelSummary');
+      let res = null;
+      try {
+        const buf = await file.arrayBuffer();
+        let text;
+        try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+        catch (e) { text = new TextDecoder('shift_jis').decode(buf); }
+        res = buildTonamelImport(text, participants.map(p => p.name));
+      } catch (e) { res = null; }
+      box.classList.remove('hidden');
+      if (!res) { box.textContent = '⚠️ 読み込めませんでした。Tonamel の EntryInfo CSV を選んでください（名前と「ステータス」の列が必要です）'; return; }
+      // 名前にカンマがあっても分かれないように、行末にタブを付ける
+      document.getElementById('pasteArea').value = res.names.map(n => n + '\t').join('\n');
+      const lines = [`${res.names.length}名を下の欄に入れました。確かめてから IMPORT を押してください。`];
+      if (res.cancelled) lines.push(`・キャンセル ${res.cancelled}名は除きました`);
+      if (res.waiting.length) lines.push(`・キャンセル待ち（入れていません）: ${res.waiting.join('、')}`);
+      if (res.registered.length) lines.push(`・登録済み（入れていません）: ${res.registered.join('、')}`);
+      if (res.duplicated.length) lines.push(`・同じ名前が2回あります: ${res.duplicated.join('、')}`);
+      if (res.refused.length) lines.push(`・戦績公開が不許可の人: ${res.refused.join('、')}`);
+      if (res.noAnswer.length) lines.push(`・戦績公開に未回答の人: ${res.noAnswer.join('、')}`);
+      lines.push('・ランクやベイパワーは入りません（要るときはシートから貼り付け）');
+      box.textContent = lines.join('\n');
+    }
+
     function processPasteData() {
       const text = document.getElementById('pasteArea').value; if(!text.trim()) return shakeField(document.getElementById('pasteArea'), "テキストが入力されていません");
       const lines = text.split(/\r\n|\n/); let count = 0;
