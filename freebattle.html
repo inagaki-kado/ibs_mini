@@ -3255,5 +3255,28 @@
   </div>
 </div>
   </div>
+<script>
+  // 会場のネット不調への備え: 一度開いた端末では、ネットが切れても画面が開くようにする（中身は sw.js）
+  (() => {
+    if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
+    const firstTime = !navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('message', e => {
+      if (!e.data || e.data.type !== 'TBH_CACHE_DONE') return;
+      if (firstTime && !e.data.failed && typeof showToast === 'function') showToast('ネットが切れても開けるようになりました');
+    });
+    window.addEventListener('load', async () => {
+      try {
+        await navigator.serviceWorker.register('sw.js');
+        const reg = await navigator.serviceWorker.ready;
+        setTimeout(() => {
+          const urls = [location.href,
+            ...[...document.querySelectorAll('script[src], link[rel="stylesheet"]')].map(el => el.src || el.href),
+            ...performance.getEntriesByType('resource').map(r => r.name)];
+          reg.active.postMessage({ type: 'TBH_CACHE_PAGE', urls });
+        }, 3000);
+      } catch (e) { console.warn('service worker:', e); }
+    });
+  })();
+</script>
 </body>
 </html>
