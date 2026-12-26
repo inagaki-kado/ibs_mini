@@ -424,7 +424,6 @@ LB全体を一旦ワイプして再ルーティングする。内部の `restore
 | `BLOCK_RESULT` | `block.html`→`tournament_main.html`。ブロック戦の結果。**PeerJS ではなく、コピーした文字列の貼り付けで渡す** |
 
 - 「サブ機」は `tournament_de_sub.html`。`GEN_*` の親機は `tournament.html` と `souatari.html`、`DE_*` の親機は `tournament_de.html`
-- `score_design_official.html` は `score.html` のデザイン見本（受信側の写し）なので、表では省いた
 - 2026-12-26 に全HTMLを検索し、抜けていた17個（`GEN_REQUEST_STATE` 以下）を足した
 
 ---

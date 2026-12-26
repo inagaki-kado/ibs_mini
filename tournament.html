@@ -158,6 +158,7 @@
             <button onclick="resumeFromSave()" class="flex-1 bg-cyber-green hover:bg-cyber-green/80 text-cyber-bg font-bold py-2 rounded font-sf transition-colors">▶ 続きから再開</button>
             <button onclick="execClearSave()" class="flex-1 bg-cyber-dark border border-cyber-pink text-cyber-pink hover:bg-cyber-pink hover:text-white font-bold py-2 rounded font-sf transition-colors">🗑 新規開始</button>
           </div>
+          <button onclick="pickSaveFile()" style="touch-action: manipulation;" class="mt-3 w-full min-h-[44px] bg-cyber-dark border border-cyber-blue text-cyber-blue hover:bg-cyber-blue/20 font-bold py-2 rounded font-sf text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyber-blue">📂 書き出したファイルから読み込む</button>
         </div>
 
         <div id="setupSection" class="p-6 bg-cyber-dark rounded-lg shadow-xl max-w-md mx-auto mt-8 text-center border border-cyber-blue neon-blue">
@@ -171,6 +172,7 @@
             <input type="text" inputmode="numeric" id="tournamentSizeInput" value="32" class="w-full p-4 bg-cyber-bg border-2 border-cyber-blue rounded text-3xl text-center font-sf text-cyber-blue focus:border-cyber-green outline-none">
           </div>
           <button id="btn-confirm-setup" onclick="handleConfirmSetup(event)" class="bg-cyber-blue hover:bg-cyber-blue/80 text-cyber-text font-bold py-4 px-8 rounded-full shadow-lg w-full text-lg transition-transform active:scale-95 font-sf">CONFIRM SETUP</button>
+          <button onclick="pickSaveFile()" style="touch-action: manipulation;" class="mt-3 w-full min-h-[44px] bg-cyber-dark border border-cyber-blue text-cyber-blue hover:bg-cyber-blue/20 font-bold py-2 rounded font-sf text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyber-blue">📂 書き出したファイルから読み込む</button>
         </div>
 
         <div id="mainManagementSection" class="hidden flex-col h-full">
@@ -200,6 +202,7 @@
             </label>
             <button onclick="toggleEffectMode()" id="btn-toggle-effect" class="bg-cyber-pink text-white border border-cyber-pink px-4 py-2 rounded font-bold shadow-[0_0_8px_#ec4899] text-xs transition-colors active:scale-95 whitespace-nowrap">✨ 演出: ON</button>
             <button onclick="toggleCommentMode()" id="btn-toggle-comment" style="touch-action: manipulation;" class="bg-cyber-pink text-white border border-cyber-pink px-3 py-2 rounded font-bold shadow-[0_0_8px_#ec4899] text-xs transition-colors active:scale-95 whitespace-nowrap">💬 コメント: ON</button>
+            <button onclick="exportSaveFile()" style="touch-action: manipulation;" class="bg-cyber-dark border border-cyber-green hover:bg-cyber-green/20 text-cyber-green px-3 py-2 min-h-[44px] rounded font-bold shadow text-xs transition-colors whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyber-green" title="大会の進行データをファイルに退避">💾 書き出し</button>
             <button onclick="execClearSave()" class="bg-cyber-dark border border-cyber-pink text-cyber-pink hover:bg-cyber-pink hover:text-white px-3 py-2 rounded font-bold shadow text-xs transition-colors whitespace-nowrap" title="データを削除して最初から">🗑 リセット</button>
           </div>
           
@@ -7278,8 +7281,12 @@
           blockActivePositions, blockMatches, finals, isEffectOn, isCommentOn,
           hudPreviewBackground, isQrAnnounceActive
         };
-        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
-      } catch(e) { console.warn('saveState error:', e); }
+        const json = JSON.stringify(state);
+        _lastSaveJson = json;
+        if (_saveLocked) return;
+        localStorage.setItem(SAVE_KEY, json);
+        clearSaveFailure();
+      } catch(e) { console.warn('saveState error:', e); notifySaveFailure(e); }
     }
 
     function loadState() {
@@ -7319,6 +7326,125 @@
           : 'maintitle_white.png';
         return true;
       } catch(e) { console.warn('loadState error:', e); return false; }
+    }
+
+    // ===== 保存失敗の通知・大会状態の書き出し／読み込み =====
+    // 保存キーと保存形式（SAVE_KEY の中身）は変えない。書き出しファイルは中身をそのまま包むだけ。
+    // 写真・編集後記は別キーなので、書き出しファイルには入らない。
+    let _lastSaveJson = null;      // 直近に組み立てた保存データ（localStorage に書けなくても持っておく）
+    let _saveLocked = false;       // 読み込み直後〜再読み込みの間、古い状態で上書きしない
+    let _saveFailing = false;
+    let _saveFailDismissedAt = 0;
+
+    function notifySaveFailure(e) {
+      _saveFailing = true;
+      if (!document.body || document.getElementById('save-fail-banner')) return;
+      if (Date.now() - _saveFailDismissedAt < 60000) return;
+      const quota = !!e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
+      const bar = document.createElement('div');
+      bar.id = 'save-fail-banner';
+      bar.setAttribute('role', 'alert');
+      bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9998;background:#ffaa00;color:#1a1200;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;font-weight:700;font-size:14px;line-height:1.5;box-shadow:0 2px 12px rgba(0,0,0,.6);';
+      const text = document.createElement('div');
+      text.style.cssText = 'flex:1 1 260px;min-width:0;';
+      text.textContent = '⚠ 保存できていません。'
+        + (quota ? '端末の保存容量がいっぱいです（「🗑️ 写真一括削除」で空きを作れます）。' : '保存中にエラーが起きました。')
+        + 'このままページを閉じると進行が消えます。';
+      const btnCss = 'touch-action:manipulation;min-height:44px;min-width:44px;padding:8px 14px;border-radius:6px;font-weight:700;font-size:14px;background:#0a0e17;color:#ffaa00;border:2px solid #0a0e17;white-space:nowrap;';
+      const exp = document.createElement('button');
+      exp.type = 'button';
+      exp.style.cssText = btnCss;
+      exp.textContent = '💾 今すぐ書き出す';
+      exp.onclick = () => exportSaveFile();
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.style.cssText = btnCss + 'background:transparent;color:#1a1200;border-color:#1a1200;';
+      close.textContent = '閉じる';
+      close.onclick = () => { _saveFailDismissedAt = Date.now(); bar.remove(); };
+      bar.appendChild(text); bar.appendChild(exp); bar.appendChild(close);
+      document.body.appendChild(bar);
+    }
+
+    function clearSaveFailure() {
+      if (!_saveFailing) return;
+      _saveFailing = false;
+      const bar = document.getElementById('save-fail-banner');
+      if (bar) bar.remove();
+      if (typeof showToast === 'function') showToast('保存できるようになりました');
+    }
+
+    function saveFileStamp() {
+      const d = new Date(), p = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`;
+    }
+
+    async function exportSaveFile() {
+      if (!isSetupDone) { showAlert('書き出せる大会データがまだありません。'); return; }
+      saveState();
+      if (!_lastSaveJson) { showAlert('大会データを組み立てられず、書き出せませんでした。'); return; }
+      const text = '{"app":' + JSON.stringify(SAVE_KEY)
+        + ',"exportedAt":' + JSON.stringify(new Date().toISOString())
+        + ',"tournamentName":' + JSON.stringify(tournamentName || '')
+        + ',"state":' + _lastSaveJson + '}';
+      const fileName = SAVE_KEY + '_' + saveFileStamp() + '.json';
+      const done = () => showToast('大会データを書き出しました（写真は含みません）');
+      // iPhone / iPad は共有シートから「ファイルに保存」や AirDrop を選べるようにする
+      if (navigator.maxTouchPoints > 1 && navigator.canShare) {
+        try {
+          const file = new File([text], fileName, { type: 'application/json' });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: fileName });
+            done();
+            return;
+          }
+        } catch (e) {
+          if (e && e.name === 'AbortError') return;
+          console.warn('share failed, fallback to download:', e);
+        }
+      }
+      const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = fileName;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      done();
+    }
+
+    function pickSaveFile() {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = '.json,application/json';
+      input.style.display = 'none';
+      input.onchange = () => {
+        const f = input.files && input.files[0];
+        input.remove();
+        if (f) importSaveFile(f);
+      };
+      document.body.appendChild(input);
+      input.click();
+    }
+
+    async function importSaveFile(file) {
+      let obj;
+      try { obj = JSON.parse(await file.text()); }
+      catch (e) { showAlert('ファイルを読めませんでした。\n「💾 書き出し」で作った .json ファイルを選んでください。'); return; }
+      if (!obj || obj.app !== SAVE_KEY || !obj.state || typeof obj.state !== 'object') {
+        showAlert('このアプリの大会データではありません。' + (obj && typeof obj.app === 'string' ? '\n（' + obj.app + ' のファイルです）' : ''));
+        return;
+      }
+      if (!obj.state.isSetupDone) { showAlert('このファイルには大会データが入っていません。'); return; }
+      const n = Array.isArray(obj.state.participants) ? obj.state.participants.length : 0;
+      const t = obj.exportedAt ? new Date(obj.exportedAt) : null;
+      const when = t && !isNaN(t) ? t.toLocaleString('ja-JP') : '日時不明';
+      let hasCurrent = false;
+      try { hasCurrent = !!localStorage.getItem(SAVE_KEY); } catch (e) {}
+      const msg = '「' + (obj.state.tournamentName || '名称なし') + '」\n参加者 ' + n + '名／書き出し ' + when + '\n\nこのデータを読み込みますか？'
+        + (hasCurrent ? '\n※この端末にあるいまの大会データは上書きされ、元に戻せません' : '');
+      if (!await showConfirm(msg)) return;
+      _saveLocked = true;
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(obj.state)); }
+      catch (e) { _saveLocked = false; showAlert('この端末の保存容量が足りず、読み込めませんでした。\n写真を削除して空きを作ってから、もう一度お試しください。'); return; }
+      location.reload();
     }
 
     async function clearSave() {
