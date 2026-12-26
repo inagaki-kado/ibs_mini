@@ -3835,7 +3835,14 @@ function showConfirm(msg) {
     const firstTime = !navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('message', e => {
       if (!e.data || e.data.type !== 'TBH_CACHE_DONE') return;
-      if (firstTime && !e.data.failed && typeof showToast === 'function') showToast('ネットが切れても開けるようになりました');
+      if (!firstTime || e.data.failed) return;
+      // この画面には共通の通知が無いので、大会管理の画面と同じ見た目のものをここで出す
+      const t = document.createElement('div');
+      t.setAttribute('role', 'status');
+      t.textContent = '✓ ネットが切れても開けるようになりました';
+      t.style.cssText = 'position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:10000;width:min(92vw,420px);box-sizing:border-box;background:#111827;color:#e2e8f0;border:1px solid #22c55e;border-left-width:4px;border-radius:10px;padding:10px 14px;font-size:13px;line-height:1.5;box-shadow:0 8px 24px rgba(0,0,0,.5);pointer-events:none';
+      document.body.appendChild(t);
+      setTimeout(() => t.remove(), 4000);
     });
     window.addEventListener('load', async () => {
       try {

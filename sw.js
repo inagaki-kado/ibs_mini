@@ -125,6 +125,8 @@ self.addEventListener('message', event => {
         const isLocal = u.origin === self.location.origin;
         if (!isLocal && !CDN_HOSTS.includes(u.hostname)) continue;
         if (isLocal && u.pathname.includes('/api/')) continue;
+        // タブのアイコンは画面に要らない。無いサーバーでは失敗扱いになり、通知が出なくなる
+        if (isLocal && u.pathname === '/favicon.ico') continue;
         const key = isLocal ? localKey(href) : href;
         if (await cache.match(key, { ignoreVary: true })) continue;
         const res = isLocal ? await fetchAndStoreLocal(href) : await fetchAndStoreCdn(href);
